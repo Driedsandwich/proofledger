@@ -123,3 +123,21 @@ test("a portfolio repository that could not be read (rate limit) is missing data
   assert.ok(!r.asks.some((a) => (a.kind as string) === "create_portfolio"), "it is not proposed to create a repository that may exist");
   assert.equal(w.fx.writes.length, 0);
 });
+
+test("when a withdrawal pull request is written in the same run, the CV question does not say nothing was written", async () => {
+  // fixed fixture f11 (read only): the account is not the author of task-scheduler and its portfolio already holds a claim about it
+  const w = makeWorld(["f11_readme_claim_not_author.json"]);
+  const r = await run(w, { action: "pr", target: "asha-dev/task-scheduler", signed_in_owner: "asha-dev", cv_bullets: ["Built a task scheduler in Python"], apply: true });
+  assert.equal(r.gate.gate, "withdraw_claim");
+  assert.ok(w.fx.writes.some((x) => x.method === "POST" && /\/pulls$/.test(x.path)), "the withdrawal pull request was written");
+  const ask = r.asks.find((a) => (a.kind as string) === "cv_line");
+  assert.ok(ask, "the unbacked line is still asked about");
+  assert.doesNotMatch(ask!.text, /nothing was written/i);
+  assert.match(ask!.text, /withdraw/i);
+});
+
+test("a role verb with no people in the bullet is not a CV question", async () => {
+  const { r } = await pr(tested, { action: "audit", bullets: ["Led development of the Python parser tests"] });
+  assert.ok(!r.bullets[0]!.unverifiable.some((u) => u.kind === "role"));
+  assert.ok(!r.asks.some((a) => (a.kind as string) === "cv_line"), JSON.stringify(r.asks.map((a) => a.text)));
+});

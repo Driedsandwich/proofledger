@@ -241,7 +241,7 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
   if (uniqFlags.includes("cv_line_unbacked")) {
     asks.push({
       kind: "cv_line",
-      text: `${cvLines.length} CV line(s) have nothing in the records to back them: ${cvLines.map((b) => `"${b.bullet}" (${b.unverifiable.filter((u) => u.kind !== "term").slice(0, 2).map((u) => u.part).join("; ") || b.reason})`).join(" / ")}. Proposal: drop these lines or soften them (for example remove the figure, the outcome or the role and keep what the commits show). The CV text was not rewritten and nothing was written; tell me what to do with each line.`,
+      text: `${cvLines.length} CV line(s) have nothing in the records to back them: ${cvLines.map((b) => `"${b.bullet}" (${b.unverifiable.filter((u) => u.kind !== "term").slice(0, 2).map((u) => u.part).join("; ") || b.reason})`).join(" / ")}. Proposal: drop these lines or soften them (for example remove the figure, the outcome or the role and keep what the commits show). The CV text was not rewritten. ${gate.gate === "ask_owner" ? "Nothing was written; " : "Only the proposal to withdraw an existing claim is written (a draft pull request you merge or close), nothing about these lines; "}tell me what to do with each line.`,
     });
   }
   if (uniqFlags.includes("portfolio_repo_missing") && portfolio) {
