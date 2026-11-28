@@ -1075,7 +1075,7 @@
   var END = "<!-- proofledger:end -->";
   async function readPortfolio(gh, owner, name = "portfolio") {
     const repo = `${owner}/${name}`;
-    const empty = { repo, exists: false, default_branch: "main", open_prs: [], readme: null, claims_json: null, has_markers: false, last_written: null, edited_by_hand: false, edit_evidence: null, unreadable: null };
+    const empty = { repo, exists: false, default_branch: "main", open_prs: [], readme: null, claims_json: null, has_markers: false, last_written: null, last_written_sha: null, edited_by_hand: false, edit_evidence: null, unreadable: null };
     const r = await gh.get(`/repos/${repo}`);
     if (r.status !== 200) return { ...empty, unreadable: r.status === 404 ? null : r.rateLimited ? "the API rate limit was reached" : r.error ?? `HTTP ${r.status}` };
     const st = { ...empty, exists: true, default_branch: String(r.body?.default_branch ?? "main") };
@@ -1105,7 +1105,10 @@
     st.has_markers = !!st.readme && st.readme.text.includes(START) && st.readme.text.includes(END);
     if (st.has_markers) {
       const lw = await gh.get(`/repos/${repo}/contents/.proofledger/last_written.json`);
-      if (lw.status === 200) st.last_written = fileJson(lw);
+      if (lw.status === 200) {
+        st.last_written = fileJson(lw) ?? (typeof lw.body?.readme_blob_sha === "string" ? lw.body : null);
+        st.last_written_sha = typeof lw.body?.sha === "string" ? lw.body.sha : null;
+      }
       if (st.last_written?.readme_blob_sha && st.readme) {
         if (st.last_written.readme_blob_sha !== st.readme.sha) {
           st.edited_by_hand = true;
@@ -1141,12 +1144,22 @@
   function claimLine(c) {
     return `Claim ${c.id}: strength ${c.strength}; authorship share ${pct(c.authorship.share)} (${c.authorship.share_of})`;
   }
-  function renderSection(claims, withdrawals, now, partialReasons2) {
+  function sectionItems(entries) {
+    return entries.filter((c) => c && c.strength !== "withdrawn").map((c) => ({
+      topic: String(c.topic ?? c.id ?? "claim"),
+      strength: String(c.strength ?? "unknown"),
+      text: String(c.text ?? c.id ?? ""),
+      partial: !!c.partial,
+      evidence: (Array.isArray(c.evidence) ? c.evidence : []).filter((e) => typeof e?.url === "string" && typeof e?.label === "string").map((e) => ({ label: e.label, url: e.url })),
+      absent: Array.isArray(c.absent) ? c.absent.map(String) : []
+    }));
+  }
+  function renderSection(items, withdrawals, now, partialReasons2) {
     const L = [START, "## Claims backed by public evidence", ""];
     L.push(`_Written by Proof Ledger on ${now.slice(0, 10)} from public GitHub records. Each claim links to the commits, tests and CI runs behind it. If you edit this section by hand, the bot will not overwrite it._`);
     if (partialReasons2.length > 0) L.push("", `**PARTIAL RESULT.** Not everything could be read: ${partialReasons2.join(" | ")}`);
     L.push("");
-    for (const c of claims) {
+    for (const c of items) {
       L.push(`- **${c.topic}** (${c.strength}) \u2014 ${c.text}${c.partial ? " [partial]" : ""}`);
       const links = c.evidence.slice(0, 8).map((e) => `[${e.label}](${e.url})`);
       if (links.length > 0) L.push(`  - evidence: ${links.join(", ")}`);
@@ -1221,7 +1234,7 @@ ${section}`;
       claims: [...byId.values()]
     };
     const claimsText = JSON.stringify(claimsJson, null, 2) + "\n";
-    const section = renderSection(claims, withdrawals, now, partialReasons2);
+    const section = renderSection(sectionItems([...byId.values()]), withdrawals, now, partialReasons2);
     const readmeText = mergeReadme(state.readme?.text ?? null, section);
     const lastWritten = JSON.stringify({ readme_blob_sha: blobSha(readmeText), claims_json_blob_sha: blobSha(claimsText), written_at: now, key }, null, 2) + "\n";
     const title = withdrawals.length > 0 && claims.length === 0 ? `Proof Ledger: propose changing ${withdrawals.length} claim(s)` : `Proof Ledger: ${claims.length} evidence-backed claim(s)${partial ? " (PARTIAL)" : ""}`;
@@ -1235,20 +1248,21 @@ ${section}`;
     const files = [
       { path: "claims.json", content: claimsText, existing_sha: state.claims_json?.sha ?? null },
       { path: "README.md", content: readmeText, existing_sha: state.readme?.sha ?? null },
-      { path: ".proofledger/last_written.json", content: lastWritten, existing_sha: state.last_written ? "exists" : null }
+      { path: ".proofledger/last_written.json", content: lastWritten, existing_sha: state.last_written ? state.last_written_sha ?? "exists" : null }
     ];
     const mine = state.open_prs.filter(isOwnPr);
     const same = mine.find((p) => keyOf(p.body) === key);
     const base = { owner, portfolio_repo: state.repo, key, branch: `proofledger/claims-${hash.slice(0, 8)}`, title, body: L.join("\n"), files, withdrawals, partial };
-    if (same) return { ...base, mode: "no_change", existing_pr: same };
-    if (mine.length > 0) return { ...base, mode: "update_existing", existing_pr: mine[0] };
-    return { ...base, mode: "create", existing_pr: null };
+    if (same) return { ...base, mode: "no_change", existing_pr: same, already_merged: false };
+    if (state.last_written?.key === key && mine.length === 0) return { ...base, mode: "no_change", existing_pr: null, already_merged: true };
+    if (mine.length > 0) return { ...base, mode: "update_existing", existing_pr: mine[0], already_merged: false };
+    return { ...base, mode: "create", existing_pr: null, already_merged: false };
   }
   async function applyPlan(gh, plan, state) {
     const steps = [];
     const fail = (step, status, msg) => ({ ok: false, mode: plan.mode, pr_number: plan.existing_pr?.number ?? null, pr_url: plan.existing_pr?.url ?? null, steps, error: `${step}: HTTP ${status} ${msg}` });
     const repo = plan.portfolio_repo;
-    if (plan.mode === "no_change") return { ok: true, mode: "no_change", pr_number: plan.existing_pr.number, pr_url: plan.existing_pr.url, steps };
+    if (plan.mode === "no_change") return { ok: true, mode: "no_change", pr_number: plan.existing_pr?.number ?? null, pr_url: plan.existing_pr?.url ?? null, steps };
     let branch = plan.branch;
     let reuse = false;
     if (plan.mode === "create") {
@@ -1264,10 +1278,10 @@ ${section}`;
     } else branch = plan.existing_pr.head_ref;
     for (const f of plan.files) {
       let sha;
-      if (plan.mode === "update_existing" || reuse) {
+      if (plan.mode === "update_existing" || reuse || f.existing_sha === "exists") {
         const cur = await gh.get(`/repos/${repo}/contents/${f.path}?ref=${encodeURIComponent(branch)}`);
         if (cur.status === 200 && typeof cur.body?.sha === "string") sha = cur.body.sha;
-      } else if (f.existing_sha && f.existing_sha !== "exists") sha = f.existing_sha;
+      } else if (f.existing_sha) sha = f.existing_sha;
       const put = await gh.send("PUT", `/repos/${repo}/contents/${f.path}`, {
         message: `Proof Ledger: update ${f.path}`,
         content: encodeBase64Utf8(f.content),
@@ -1850,6 +1864,13 @@ ${section}`;
   }
 
   // src/proofledger/run.ts
+  async function baseForPlan(gh, st) {
+    const mine = st.open_prs.filter(isOwnPr)[0];
+    if (!mine) return st;
+    const r = await gh.get(`/repos/${st.repo}/contents/claims.json?ref=${encodeURIComponent(mine.head_ref)}`);
+    const j = r.status === 200 ? fileJson(r) : null;
+    return j && typeof j === "object" ? { ...st, claims_json: { json: j, sha: String(r.body?.sha ?? "") } } : st;
+  }
   var noWrites = () => ({ planned: [], outcome: null, comment: null, skipped_reason: null, ledger: [] });
   async function runAction(input, deps) {
     const { gh, now } = deps;
@@ -1965,6 +1986,7 @@ ${section}`;
         for (const p of portfolio.open_prs.filter(isOwnPr)) {
           if (keyOf(p.body) === `${owner}:${hashNow}`) continue;
           for (const m of p.body.matchAll(/Claim (\S+): strength (\w+); authorship share ([\d.]+)/g)) {
+            if (!analysed.has(m[1].split("@")[1] ?? "")) continue;
             const now1 = claims.find((c) => c.id === m[1]);
             const oldShare = Number(m[3]);
             if (!now1 || now1.authorship.share === null || Math.abs(now1.authorship.share - oldShare) > 5e-3) {
@@ -2037,9 +2059,9 @@ ${section}`;
       if (!portfolio.exists) {
         writes.skipped_reason = portfolio.unreadable ? `${portfolio.repo} could not be read (${portfolio.unreadable}): no pull request was opened` : `${portfolio.repo} was not found: there is nowhere to open a pull request`;
       } else if (gate.gate === "publish_to_draft" && claims.length > 0) {
-        plan = planPr({ state: portfolio, owner, claims, withdrawals: [], partialReasons: scan.partial_reasons, now });
+        plan = planPr({ state: await baseForPlan(gh, portfolio), owner, claims, withdrawals: [], partialReasons: scan.partial_reasons, now });
       } else if (gate.gate === "withdraw_claim") {
-        plan = planPr({ state: portfolio, owner, claims: [], withdrawals, partialReasons: scan.partial_reasons, now });
+        plan = planPr({ state: await baseForPlan(gh, portfolio), owner, claims: [], withdrawals, partialReasons: scan.partial_reasons, now });
       } else if (gate.gate === "ask_owner" && staleMismatch.length > 0 && !uniqFlags.includes("owner_edited_section")) {
         const target = staleMismatch[0];
         const lines = staleMismatch.filter((m) => m.pr === target.pr).map((m) => `- ${m.claim}: that pull request says share ${m.old}; by account id it is ${m.now === null ? "not supported" : fmtShare(m.now)}`);
@@ -2088,13 +2110,13 @@ ${section}`;
       }
       if (plan) {
         writes.planned.push(
-          ...plan.mode === "no_change" ? [{ method: "-", what: `no change: pull request #${plan.existing_pr.number} already carries the key ${plan.key}` }] : plan.mode === "update_existing" ? [{ method: "PUT/PATCH", what: `update pull request #${plan.existing_pr.number} in place (claims.json, README.md section, .proofledger/last_written.json)` }] : [
+          ...plan.mode === "no_change" ? [{ method: "-", what: plan.already_merged ? `no change: this claim set (key ${plan.key}) is already merged into ${plan.portfolio_repo}` : `no change: pull request #${plan.existing_pr.number} already carries the key ${plan.key}` }] : plan.mode === "update_existing" ? [{ method: "PUT/PATCH", what: `update pull request #${plan.existing_pr.number} in place (claims.json, README.md section, .proofledger/last_written.json)` }] : [
             { method: "POST", what: `create branch ${plan.branch} in ${plan.portfolio_repo}` },
             ...plan.files.map((f) => ({ method: "PUT", what: `${f.path} on ${plan.branch}` })),
             { method: "POST", what: `open DRAFT pull request "${plan.title}" (the owner merges; the system never does)` }
           ]
         );
-        if (plan.mode === "no_change") writes.skipped_reason = "the same claim set is already in an open pull request";
+        if (plan.mode === "no_change") writes.skipped_reason = plan.already_merged ? "the same claim set is already merged" : "the same claim set is already in an open pull request";
         else if (!input.apply) writes.skipped_reason = "dry run: nothing was written";
         else {
           try {

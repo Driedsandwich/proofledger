@@ -16,6 +16,7 @@ import { parseBullet } from "../src/proofledger/audit";
 import { parseTrailers } from "../src/proofledger/repo";
 import { parseTarget, scanTarget } from "../src/proofledger/scan";
 import { runAction } from "../src/proofledger/run";
+import type { FixtureFile } from "../src/github/fixture";
 import { makeWorld, root, run } from "./harness";
 
 test("sha256 equals node:crypto (the page uses the pure TypeScript one)", () => {
@@ -169,6 +170,83 @@ test("a changed claim set updates the same pull request in place (no second PR)"
   assert.equal(r2.plan?.mode, "update_existing");
   assert.equal(w.fx.writes.filter((x) => x.method === "POST" && x.path.endsWith("/pulls")).length, 1);
   assert.ok(w.fx.writes.some((x) => x.method === "PATCH" && /pulls\/1$/.test(x.path)));
+});
+
+
+const PORTFOLIO_INPUT = { action: "pr" as const, signed_in_owner: "asha-dev", cv_bullets: [], apply: true };
+
+/** What the portfolio looks like after the owner merged the pull request of `first`: its files are on the default branch. */
+function mergedPortfolio(writes: { method: string; path: string; body: any }[]): FixtureFile {
+  const text = (name: string) => decodeBase64Utf8(writes.find((w) => w.method === "PUT" && w.path.endsWith(`/contents/${name}`))!.body.content);
+  const readme = text("README.md");
+  const claims = text("claims.json");
+  const lw = JSON.parse(text(".proofledger/last_written.json"));
+  const h = { "x-ratelimit-remaining": "50", "x-ratelimit-limit": "60", "x-ratelimit-reset": "1795168800" };
+  return {
+    responses: {
+      "GET /repos/asha-dev/portfolio/pulls?state=open": { status: 200, headers: h, body: [] },
+      "GET /repos/asha-dev/portfolio/contents/README.md": { status: 200, headers: h, body: { name: "README.md", path: "README.md", sha: blobSha(readme), text: readme } },
+      "GET /repos/asha-dev/portfolio/contents/claims.json": { status: 200, headers: h, body: { name: "claims.json", path: "claims.json", sha: blobSha(claims), json: JSON.parse(claims) } },
+      "GET /repos/asha-dev/portfolio/contents/.proofledger/last_written.json": { status: 200, headers: h, body: { name: "last_written.json", path: ".proofledger/last_written.json", sha: "1".repeat(40), encoding: "base64", content: encodeBase64Utf8(JSON.stringify(lw)) } },
+    },
+  };
+}
+
+test("after the pull request is merged, the same claim set is not proposed again (the key is in last_written.json)", async () => {
+  const w1 = makeWorld(["f05_inventory_api.json", "f10_portfolio_clean.json"]);
+  const input = { ...PORTFOLIO_INPUT, target: "asha-dev/inventory-api" };
+  await run(w1, input);
+  const w2 = makeWorld(["f05_inventory_api.json", "f10_portfolio_clean.json"], true, undefined, [mergedPortfolio(w1.fx.writes)]);
+  const r2 = await run(w2, input);
+  assert.equal(r2.plan?.mode, "no_change");
+  assert.equal(r2.plan?.already_merged, true);
+  assert.equal(w2.fx.writes.length, 0);
+  assert.equal(r2.portfolio?.edited_by_hand, false, "the merged file equals what the bot wrote: not a hand edit");
+});
+
+test("after a merge a different claim set updates the files that already exist (with their blob ids) and keeps the earlier claims", async () => {
+  const w1 = makeWorld(["f05_inventory_api.json", "f10_portfolio_clean.json"]);
+  await run(w1, { ...PORTFOLIO_INPUT, target: "asha-dev/inventory-api" });
+  const w2 = makeWorld(["f05_inventory_api.json", "f01_tested_ci_repo.json", "f10_portfolio_clean.json"], true, undefined, [mergedPortfolio(w1.fx.writes)]);
+  const r2 = await run(w2, { ...PORTFOLIO_INPUT, target: "asha-dev/tiny-parser" });
+  assert.equal(r2.plan?.mode, "create");
+  const puts = w2.fx.writes.filter((x) => x.method === "PUT");
+  assert.equal(puts.length, 3);
+  assert.ok(puts.every((x) => !!x.body.sha), "an existing file must be updated with its blob id (the fake answers 422 otherwise)");
+  const claims = JSON.parse(decodeBase64Utf8(puts.find((x) => x.path.endsWith("claims.json"))!.body.content));
+  assert.deepEqual(claims.claims.map((c: any) => c.id).sort(), ["go@asha-dev/inventory-api", "python@asha-dev/tiny-parser"]);
+  const readme = decodeBase64Utf8(puts.find((x) => x.path.endsWith("README.md"))!.body.content);
+  assert.match(readme, /go\*\* \(proven\)/);
+  assert.match(readme, /python\*\* \(proven\)/);
+});
+
+test("a second target while a pull request is open updates that pull request and drops nothing of the first", async () => {
+  const w = makeWorld(["f05_inventory_api.json", "f01_tested_ci_repo.json", "f10_portfolio_clean.json"]);
+  await run(w, { ...PORTFOLIO_INPUT, target: "asha-dev/inventory-api" });
+  const r2 = await run(makeWorld([], true, w.fx), { ...PORTFOLIO_INPUT, target: "asha-dev/tiny-parser" });
+  assert.equal(r2.plan?.mode, "update_existing");
+  assert.equal(r2.gate.gate, "publish_to_draft", "a claim of another repository in the open pull request is not 'contradicted'");
+  assert.equal(w.fx.writes.filter((x) => x.method === "POST" && x.path.endsWith("/pulls")).length, 1);
+  const lastClaims = [...w.fx.writes].reverse().find((x) => x.method === "PUT" && x.path.endsWith("/claims.json"))!;
+  assert.deepEqual(JSON.parse(decodeBase64Utf8((lastClaims.body as any).content)).claims.map((c: any) => c.id).sort(), ["go@asha-dev/inventory-api", "python@asha-dev/tiny-parser"]);
+  const lastReadme = [...w.fx.writes].reverse().find((x) => x.method === "PUT" && x.path.endsWith("/README.md"))!;
+  assert.match(decodeBase64Utf8((lastReadme.body as any).content), /inventory-api/);
+});
+
+test("a withdrawal pull request keeps the live claims of the owner in the README section", async () => {
+  const w = makeWorld(["f11_readme_claim_not_author.json"]);
+  const r = await run(w, { ...PORTFOLIO_INPUT, target: "asha-dev/task-scheduler" });
+  assert.equal(r.gate.gate, "withdraw_claim");
+  const readme = decodeBase64Utf8(w.fx.writes.find((x) => x.method === "PUT" && x.path.endsWith("/README.md"))!.body.content);
+  assert.match(readme, /~~c-1~~/);
+});
+
+test("the fake GitHub rejects what the real one rejects: update without a blob id (422) and a stale one (409)", async () => {
+  const w = makeWorld(["f10_portfolio_clean.json"]);
+  const put = (sha?: string) => w.fx.transport({ method: "PUT", path: "/repos/asha-dev/portfolio/contents/README.md", body: { message: "m", content: encodeBase64Utf8("x"), branch: "b", ...(sha ? { sha } : {}) }, token: "t" });
+  assert.equal((await put()).status, 422);
+  assert.equal((await put("0".repeat(40))).status, 409);
+  assert.equal((await put("56042c0c9de605f7987b7cb28d31bb5562bca324")).status, 201);
 });
 
 test("audit: a bullet whose repo is not authored by the account is unbacked even if every word matches", async () => {

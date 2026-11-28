@@ -44,6 +44,9 @@ export class FixtureGitHub {
   private readonly loose = new Map<string, FixtureFile["responses"][string]>();
   private nextPr = 1;
   private ids = 0;
+  /** files written on a branch by this mock: "repo@branch:path" -> text and blob id */
+  private readonly branchFiles = new Map<string, { text: string; sha: string }>();
+  private readonly branches = new Set<string>();
 
   constructor(files: FixtureFile[], private readonly botLogin = "proofledger-app[bot]") {
     this.now = files.find((f) => f.now)?.now ?? "2026-11-20T09:00:00Z";
@@ -75,6 +78,15 @@ export class FixtureGitHub {
     this.gets.push(path);
     const hit = this.exact.get(key) ?? this.loose.get(stripPerPage(key));
     if (hit) return { status: hit.status, headers: { ...(hit.headers ?? {}) }, body: JSON.parse(JSON.stringify(hit.body)) };
+    // a file read on a branch: what this mock wrote there, else what the default branch holds
+    const onBranch = /^\/repos\/([^/]+\/[^/]+)\/contents\/([^?]+)\?ref=(.+)$/.exec(path);
+    if (onBranch) {
+      const [, repo, file, enc] = onBranch;
+      const w = this.branchFiles.get(`${repo}@${decodeURIComponent(enc!)}:${file}`);
+      if (w) return { status: 200, headers: {}, body: { name: file!.split("/").pop(), path: file, sha: w.sha, text: w.text } };
+      const main = this.exact.get(`GET /repos/${repo}/contents/${file}`);
+      if (main) return { status: main.status, headers: { ...(main.headers ?? {}) }, body: JSON.parse(JSON.stringify(main.body)) };
+    }
     const ref = /^\/repos\/([^/]+\/[^/]+)\/git\/ref\/heads\/(.+)$/.exec(path);
     if (ref) {
       this.synthesized.push(key);
@@ -110,10 +122,27 @@ export class FixtureGitHub {
       this.synthesized.push(`${req.method} ${req.path}`);
       return { status: 201, headers: {}, body: pr };
     }
+    if ((m = /^\/repos\/([^/]+\/[^/]+)\/git\/refs$/.exec(req.path)) && req.method === "POST") {
+      const name = String(body?.ref ?? "");
+      this.synthesized.push(`${req.method} ${req.path}`);
+      if (this.branches.has(`${m[1]}@${name}`)) return { status: 422, headers: {}, body: { message: "Reference already exists" } };
+      this.branches.add(`${m[1]}@${name}`);
+      return { status: 201, headers: {}, body: { ref: name } };
+    }
     if ((m = /^\/repos\/([^/]+\/[^/]+)\/contents\/(.+)$/.exec(req.path)) && req.method === "PUT") {
       const text = typeof body?.content === "string" ? decodeBase64Utf8(body.content) : "";
       this.synthesized.push(`${req.method} ${req.path}`);
-      return { status: 201, headers: {}, body: { content: { path: m[2], sha: blobSha(text) } } };
+      // like the real API: updating a file that already exists needs its current blob id
+      const onBranch = this.branchFiles.get(`${m[1]}@${body?.branch}:${m[2]}`);
+      const main = this.exact.get(`GET /repos/${m[1]}/contents/${m[2]}`);
+      const known = onBranch ? { sha: onBranch.sha as string | null } : main && main.status === 200 ? { sha: ((main.body as any)?.sha ?? null) as string | null } : null;
+      if (known) {
+        if (!body?.sha) return { status: 422, headers: {}, body: { message: "Invalid request: \"sha\" wasn't supplied." } };
+        if (known.sha && body.sha !== known.sha) return { status: 409, headers: {}, body: { message: "does not match" } };
+      }
+      const sha = blobSha(text);
+      this.branchFiles.set(`${m[1]}@${body?.branch}:${m[2]}`, { text, sha });
+      return { status: 201, headers: {}, body: { content: { path: m[2], sha } } };
     }
     if ((m = /^\/repos\/([^/]+\/[^/]+)\/pulls\/(\d+)$/.exec(req.path)) && req.method === "PATCH") {
       const key = `GET /repos/${m[1]}/pulls?state=open`;

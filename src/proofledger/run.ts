@@ -4,7 +4,7 @@
 import type { LedgerBackend } from "../core/backend";
 import { DecisionLog, makeDecision, type Decision } from "../core/decisions";
 import { ActionLedger, actionIdFor, type ActionEvent } from "../core/ledger";
-import { NoTokenError, type CallRecord, type GitHubClient, type RateState } from "../github/client";
+import { NoTokenError, fileJson, type CallRecord, type GitHubClient, type RateState } from "../github/client";
 import { auditBullets } from "./audit";
 import { fmtShare } from "./render";
 import { decideGate } from "./gate";
@@ -64,6 +64,15 @@ export interface RunDeps {
   gh: GitHubClient;
   now: string;
   backend: LedgerBackend;
+}
+
+/** When one of our pull requests is already open, the new claim set is merged into ITS claims.json, not into main's: one open pull request, nothing of an earlier target dropped. */
+async function baseForPlan(gh: GitHubClient, st: PortfolioState): Promise<PortfolioState> {
+  const mine = st.open_prs.filter(isOwnPr)[0];
+  if (!mine) return st;
+  const r = await gh.get(`/repos/${st.repo}/contents/claims.json?ref=${encodeURIComponent(mine.head_ref)}`);
+  const j = r.status === 200 ? fileJson(r) : null;
+  return j && typeof j === "object" ? { ...st, claims_json: { json: j, sha: String(r.body?.sha ?? "") } } : st;
 }
 
 const noWrites = (): WriteReport => ({ planned: [], outcome: null, comment: null, skipped_reason: null, ledger: [] });
@@ -191,6 +200,7 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
       for (const p of portfolio.open_prs.filter(isOwnPr)) {
         if (keyOf(p.body) === `${owner}:${hashNow}`) continue;
         for (const m of p.body.matchAll(/Claim (\S+): strength (\w+); authorship share ([\d.]+)/g)) {
+          if (!analysed.has(m[1]!.split("@")[1] ?? "")) continue; // a claim about a repository this run did not look at is not contradicted
           const now1 = claims.find((c) => c.id === m[1]);
           const oldShare = Number(m[3]);
           if (!now1 || now1.authorship.share === null || Math.abs(now1.authorship.share - oldShare) > 0.005) {
@@ -269,9 +279,9 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
     if (!portfolio.exists) {
       writes.skipped_reason = portfolio.unreadable ? `${portfolio.repo} could not be read (${portfolio.unreadable}): no pull request was opened` : `${portfolio.repo} was not found: there is nowhere to open a pull request`;
     } else if (gate.gate === "publish_to_draft" && claims.length > 0) {
-      plan = planPr({ state: portfolio, owner: owner!, claims, withdrawals: [], partialReasons: scan.partial_reasons, now });
+      plan = planPr({ state: await baseForPlan(gh, portfolio), owner: owner!, claims, withdrawals: [], partialReasons: scan.partial_reasons, now });
     } else if (gate.gate === "withdraw_claim") {
-      plan = planPr({ state: portfolio, owner: owner!, claims: [], withdrawals, partialReasons: scan.partial_reasons, now });
+      plan = planPr({ state: await baseForPlan(gh, portfolio), owner: owner!, claims: [], withdrawals, partialReasons: scan.partial_reasons, now });
     } else if (gate.gate === "ask_owner" && staleMismatch.length > 0 && !uniqFlags.includes("owner_edited_section")) {
       // the earlier pull request is wrong: say so visibly on it (a comment, never a rewrite of its history)
       const target = staleMismatch[0]!;
@@ -322,7 +332,7 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
     if (plan) {
       writes.planned.push(
         ...(plan.mode === "no_change"
-          ? [{ method: "-", what: `no change: pull request #${plan.existing_pr!.number} already carries the key ${plan.key}` }]
+          ? [{ method: "-", what: plan.already_merged ? `no change: this claim set (key ${plan.key}) is already merged into ${plan.portfolio_repo}` : `no change: pull request #${plan.existing_pr!.number} already carries the key ${plan.key}` }]
           : plan.mode === "update_existing"
             ? [{ method: "PUT/PATCH", what: `update pull request #${plan.existing_pr!.number} in place (claims.json, README.md section, .proofledger/last_written.json)` }]
             : [
@@ -331,7 +341,7 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
                 { method: "POST", what: `open DRAFT pull request "${plan.title}" (the owner merges; the system never does)` },
               ]),
       );
-      if (plan.mode === "no_change") writes.skipped_reason = "the same claim set is already in an open pull request";
+      if (plan.mode === "no_change") writes.skipped_reason = plan.already_merged ? "the same claim set is already merged" : "the same claim set is already in an open pull request";
       else if (!input.apply) writes.skipped_reason = "dry run: nothing was written";
       else {
         try {

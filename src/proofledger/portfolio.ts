@@ -42,6 +42,7 @@ export interface PortfolioState {
   claims_json: { json: { claims?: ExistingClaim[] } & Record<string, unknown>; sha: string } | null;
   has_markers: boolean;
   last_written: { readme_blob_sha?: string; claims_json_blob_sha?: string; written_at?: string; key?: string } | null;
+  last_written_sha: string | null;
   edited_by_hand: boolean;
   edit_evidence: string | null;
   /** set when the portfolio repository could not be read for a reason other than "not found" */
@@ -50,7 +51,7 @@ export interface PortfolioState {
 
 export async function readPortfolio(gh: GitHubClient, owner: string, name = "portfolio"): Promise<PortfolioState> {
   const repo = `${owner}/${name}`;
-  const empty: PortfolioState = { repo, exists: false, default_branch: "main", open_prs: [], readme: null, claims_json: null, has_markers: false, last_written: null, edited_by_hand: false, edit_evidence: null, unreadable: null };
+  const empty: PortfolioState = { repo, exists: false, default_branch: "main", open_prs: [], readme: null, claims_json: null, has_markers: false, last_written: null, last_written_sha: null, edited_by_hand: false, edit_evidence: null, unreadable: null };
   const r = await gh.get(`/repos/${repo}`);
   if (r.status !== 200) return { ...empty, unreadable: r.status === 404 ? null : r.rateLimited ? "the API rate limit was reached" : r.error ?? `HTTP ${r.status}` };
   const st: PortfolioState = { ...empty, exists: true, default_branch: String(r.body?.default_branch ?? "main") };
@@ -80,7 +81,11 @@ export async function readPortfolio(gh: GitHubClient, owner: string, name = "por
   st.has_markers = !!st.readme && st.readme.text.includes(START) && st.readme.text.includes(END);
   if (st.has_markers) {
     const lw = await gh.get(`/repos/${repo}/contents/.proofledger/last_written.json`);
-    if (lw.status === 200) st.last_written = fileJson(lw);
+    if (lw.status === 200) {
+      // the real API sends base64 text; the recorded fixture sends the fields as the body itself
+      st.last_written = fileJson(lw) ?? (typeof lw.body?.readme_blob_sha === "string" ? lw.body : null);
+      st.last_written_sha = typeof lw.body?.sha === "string" ? lw.body.sha : null;
+    }
     if (st.last_written?.readme_blob_sha && st.readme) {
       if (st.last_written.readme_blob_sha !== st.readme.sha) {
         st.edited_by_hand = true;
@@ -133,12 +138,35 @@ export function claimLine(c: Claim): string {
   return `Claim ${c.id}: strength ${c.strength}; authorship share ${pct(c.authorship.share)} (${c.authorship.share_of})`;
 }
 
-export function renderSection(claims: Claim[], withdrawals: Withdrawal[], now: string, partialReasons: string[]): string {
+export interface SectionItem {
+  topic: string;
+  strength: string;
+  text: string;
+  partial: boolean;
+  evidence: { label: string; url: string }[];
+  absent: string[];
+}
+
+/** The live entries of a claims.json (ours or the owner's own), as lines for the README section. */
+export function sectionItems(entries: any[]): SectionItem[] {
+  return entries
+    .filter((c) => c && c.strength !== "withdrawn")
+    .map((c) => ({
+      topic: String(c.topic ?? c.id ?? "claim"),
+      strength: String(c.strength ?? "unknown"),
+      text: String(c.text ?? c.id ?? ""),
+      partial: !!c.partial,
+      evidence: (Array.isArray(c.evidence) ? c.evidence : []).filter((e: any) => typeof e?.url === "string" && typeof e?.label === "string").map((e: any) => ({ label: e.label, url: e.url })),
+      absent: Array.isArray(c.absent) ? c.absent.map(String) : [],
+    }));
+}
+
+export function renderSection(items: SectionItem[], withdrawals: Withdrawal[], now: string, partialReasons: string[]): string {
   const L: string[] = [START, "## Claims backed by public evidence", ""];
   L.push(`_Written by Proof Ledger on ${now.slice(0, 10)} from public GitHub records. Each claim links to the commits, tests and CI runs behind it. If you edit this section by hand, the bot will not overwrite it._`);
   if (partialReasons.length > 0) L.push("", `**PARTIAL RESULT.** Not everything could be read: ${partialReasons.join(" | ")}`);
   L.push("");
-  for (const c of claims) {
+  for (const c of items) {
     L.push(`- **${c.topic}** (${c.strength}) — ${c.text}${c.partial ? " [partial]" : ""}`);
     const links = c.evidence.slice(0, 8).map((e) => `[${e.label}](${e.url})`);
     if (links.length > 0) L.push(`  - evidence: ${links.join(", ")}`);
@@ -187,6 +215,8 @@ export interface PrPlan {
   files: { path: string; content: string; existing_sha: string | null }[];
   mode: "create" | "no_change" | "update_existing";
   existing_pr: PrInfo | null;
+  /** no_change only: true when the same claim set was already merged (the key is in .proofledger/last_written.json on the default branch) */
+  already_merged: boolean;
   withdrawals: Withdrawal[];
   partial: boolean;
 }
@@ -236,7 +266,7 @@ export function planPr(args: {
     claims: [...byId.values()],
   };
   const claimsText = JSON.stringify(claimsJson, null, 2) + "\n";
-  const section = renderSection(claims, withdrawals, now, partialReasons);
+  const section = renderSection(sectionItems([...byId.values()]), withdrawals, now, partialReasons);
   const readmeText = mergeReadme(state.readme?.text ?? null, section);
   const lastWritten = JSON.stringify({ readme_blob_sha: blobSha(readmeText), claims_json_blob_sha: blobSha(claimsText), written_at: now, key }, null, 2) + "\n";
 
@@ -252,14 +282,15 @@ export function planPr(args: {
   const files = [
     { path: "claims.json", content: claimsText, existing_sha: state.claims_json?.sha ?? null },
     { path: "README.md", content: readmeText, existing_sha: state.readme?.sha ?? null },
-    { path: ".proofledger/last_written.json", content: lastWritten, existing_sha: state.last_written ? "exists" : null },
+    { path: ".proofledger/last_written.json", content: lastWritten, existing_sha: state.last_written ? state.last_written_sha ?? "exists" : null },
   ];
   const mine = state.open_prs.filter(isOwnPr);
   const same = mine.find((p) => keyOf(p.body) === key);
   const base = { owner, portfolio_repo: state.repo, key, branch: `proofledger/claims-${hash.slice(0, 8)}`, title, body: L.join("\n"), files, withdrawals, partial };
-  if (same) return { ...base, mode: "no_change", existing_pr: same };
-  if (mine.length > 0) return { ...base, mode: "update_existing", existing_pr: mine[0]! };
-  return { ...base, mode: "create", existing_pr: null };
+  if (same) return { ...base, mode: "no_change", existing_pr: same, already_merged: false };
+  if (state.last_written?.key === key && mine.length === 0) return { ...base, mode: "no_change", existing_pr: null, already_merged: true };
+  if (mine.length > 0) return { ...base, mode: "update_existing", existing_pr: mine[0]!, already_merged: false };
+  return { ...base, mode: "create", existing_pr: null, already_merged: false };
 }
 
 export interface ApplyOutcome {
@@ -276,7 +307,7 @@ export async function applyPlan(gh: GitHubClient, plan: PrPlan, state: Portfolio
   const steps: ApplyOutcome["steps"] = [];
   const fail = (step: string, status: number, msg: string): ApplyOutcome => ({ ok: false, mode: plan.mode, pr_number: plan.existing_pr?.number ?? null, pr_url: plan.existing_pr?.url ?? null, steps, error: `${step}: HTTP ${status} ${msg}` });
   const repo = plan.portfolio_repo;
-  if (plan.mode === "no_change") return { ok: true, mode: "no_change", pr_number: plan.existing_pr!.number, pr_url: plan.existing_pr!.url, steps };
+  if (plan.mode === "no_change") return { ok: true, mode: "no_change", pr_number: plan.existing_pr?.number ?? null, pr_url: plan.existing_pr?.url ?? null, steps };
 
   let branch = plan.branch;
   let reuse = false;
@@ -295,10 +326,11 @@ export async function applyPlan(gh: GitHubClient, plan: PrPlan, state: Portfolio
 
   for (const f of plan.files) {
     let sha: string | undefined;
-    if (plan.mode === "update_existing" || reuse) {
+    if (plan.mode === "update_existing" || reuse || f.existing_sha === "exists") {
+      // the file may already exist on that branch: an update needs the blob id it has there
       const cur = await gh.get(`/repos/${repo}/contents/${f.path}?ref=${encodeURIComponent(branch)}`);
       if (cur.status === 200 && typeof cur.body?.sha === "string") sha = cur.body.sha;
-    } else if (f.existing_sha && f.existing_sha !== "exists") sha = f.existing_sha;
+    } else if (f.existing_sha) sha = f.existing_sha;
     const put = await gh.send("PUT", `/repos/${repo}/contents/${f.path}`, {
       message: `Proof Ledger: update ${f.path}`,
       content: encodeBase64Utf8(f.content),
