@@ -259,22 +259,35 @@ async function evaluateOnRepo(gh: GitHubClient, bullet: ReturnType<typeof parseB
     }
   }
 
-  // the main verb of the bullet: "led", "managed" (a role) or "reduced", "improved" (an outcome). Commit records show
-  // what was changed, never who was led or what it achieved; the things the bullet names existing in the repository
-  // does not back the claim. An outcome is taken as evidenced only when a figure of the bullet has measurement evidence.
+  // The main verb of the bullet: "led", "managed" (a role) or "reduced", "improved" (an outcome). Commit records show what
+  // was changed, never who was led or what it achieved. Two cases are read as an act of the author, like "built":
+  //   - an outcome verb with no figure whose object the owner's own commits mention ("improved error handling");
+  //   - a role verb with no people in the bullet ("led development of the parser").
+  // Everything else is unbacked however many of the nouns it names exist in the repository: an outcome with a figure
+  // needs a measurement of that figure, an outcome whose object no commit mentions ("improved retention") and a role
+  // among people ("led a team of five") have nothing to rest on.
   const lead = bullet.parts.find((p) => p.kind === "outcome" || p.kind === "role");
   let leadFailed = false;
   if (lead) {
     content++;
-    if (lead.kind === "role") {
-      const people = a.by_account.filter((x) => !x.bot).length;
-      unverifiable.push({ part: lead.text, kind: "role", reason: `leading or managing others is not something commit records show; the commits in ${f.full_name} come from ${people} account(s)${a.counts.other_accounts > 0 ? ` (${a.counts.other_accounts} commit(s) are by accounts other than this one, which says nothing about who led)` : ""}` });
+    const hasFigure = bullet.parts.some((p) => p.kind === "metric");
+    const commitBag = new Set<string>();
+    for (const c of view.commitsBy) c.tokens.forEach((t) => commitBag.add(t));
+    const objectInCommits = bullet.parts.some((p) => p.kind === "term" && p.text.split(/\s+/).filter((x) => x.length >= 2).every((x) => wordInBag(x.toLowerCase(), commitBag)));
+    const people = /\b(team|teams|group|squad|contributors?|engineers?|developers?|people|members?|staff|interns?|colleagues|volunteers|students|peers)\b/i.test(bullet.text);
+    const actLike = lead.kind === "role" ? !people && !hasFigure : !hasFigure && (objectInCommits || matched.some((m) => m.kind === "release"));
+    if (actLike) {
+      if (a.outcome === "author") matched.push({ part: lead.text, kind: "authorship", evidence: commitEv(3), note: `${a.counts.subject} of ${a.counts.human} human commits are by this account; they show the change, not ${lead.kind === "role" ? "whether anyone was led" : "whether it improved anything"}` });
+      else unverifiable.push({ part: lead.text, kind: "authorship", reason: `the owner is a co-author of ${f.full_name}, not its main author` });
+    } else if (lead.kind === "role") {
+      const peopleCount = a.by_account.filter((x) => !x.bot).length;
+      unverifiable.push({ part: lead.text, kind: "role", reason: `leading or managing others is not something commit records show; the commits in ${f.full_name} come from ${peopleCount} account(s)${a.counts.other_accounts > 0 ? ` (${a.counts.other_accounts} commit(s) are by accounts other than this one, which says nothing about who led)` : ""}` });
       leadFailed = true;
     } else {
       const m = matched.find((x) => x.kind === "metric");
       if (m) matched.push({ part: lead.text, kind: "outcome", evidence: m.evidence, note: "an outcome is only as backed as its figure: a measurement path exists, the result itself is not checked" });
       else {
-        unverifiable.push({ part: lead.text, kind: "outcome", reason: `"${lead.text}" claims an outcome; commit records show what was changed, not what it achieved, and no benchmark or recorded measurement exists in ${f.full_name}` });
+        unverifiable.push({ part: lead.text, kind: "outcome", reason: hasFigure ? `"${lead.text}" claims an outcome with a figure; commit records show what was changed, not what it achieved, and no benchmark or recorded measurement exists in ${f.full_name}` : `"${lead.text}" claims an outcome, but no commit of the owner mentions what it was about; commit records show what was changed, not what it achieved` });
         leadFailed = true;
       }
     }

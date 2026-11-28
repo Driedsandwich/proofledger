@@ -115,3 +115,39 @@ test("a bullet about a repository the account did not author is unbacked even wh
   const [v] = await audit(["Wrote unit tests for the indexer"], repo);
   assert.equal(byVerb([v!], "Wrote").verdict, "unbacked");
 });
+
+// ---- an outcome or role verb is only unbacked when what it claims is out of the records' reach ----
+const withCommits = (...msgs: string[]) => base({ commits: msgs.map((m) => ({ id: owner.id, login: owner.login, msg: m })) });
+
+test("an outcome verb whose object the owner's commits changed is an act the commits show (no figure, no question)", async () => {
+  const repo = withCommits("Improve error handling in the query path", "Index shard 1");
+  const [v] = await audit(["Improved error handling in the indexer"], repo);
+  assert.notEqual(v!.verdict, "unbacked", JSON.stringify(v!.unverifiable));
+  assert.ok(v!.matched.some((m) => m.kind === "authorship"));
+  assert.ok(!v!.unverifiable.some((u) => u.kind === "outcome"));
+});
+
+test("an outcome verb whose object appears in no commit of the owner stays unbacked", async () => {
+  const repo = withCommits("Improve error handling in the query path", "Index shard 1");
+  const [v] = await audit(["Improved user retention"], repo);
+  assert.equal(v!.verdict, "unbacked");
+});
+
+test("an outcome verb with a figure is unbacked even when a commit mentions the object", async () => {
+  const repo = withCommits("Improve query latency", "Index shard 1");
+  const [v] = await audit(["Improved query latency by 40%"], repo);
+  assert.equal(v!.verdict, "unbacked");
+});
+
+test("a role verb with no people in the bullet (led development of ...) is an act of the author, not a team claim", async () => {
+  const [v] = await audit(["Led development of the indexer"]);
+  assert.notEqual(v!.verdict, "unbacked", JSON.stringify(v!.unverifiable));
+  assert.ok(!v!.unverifiable.some((u) => u.kind === "role"));
+});
+
+test("a role verb with people in the bullet is unbacked", async () => {
+  for (const b of ["Led a team on the indexer", "Mentored two interns on the indexer", "Led a group of developers"]) {
+    const [v] = await audit([b]);
+    assert.equal(v!.verdict, "unbacked", b);
+  }
+});
