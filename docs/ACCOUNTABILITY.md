@@ -36,7 +36,7 @@ No secret is stored. The token is read from `GITHUB_TOKEN`, sent only as a heade
 | Overwrite a section the owner edited by hand | **never**; asks instead | policy row G02 |
 | Remove or downgrade an existing claim | only as a proposal inside a pull request the owner merges | policy row G03 |
 | Write into somebody else's repository | never | writes go to `<owner>/portfolio` only |
-| Create a repository (a missing portfolio) | **never**; proposes it | policy row G06; `GitHubClient.send` is only called for the branch, the three files and the pull request of an existing portfolio |
+| Create a repository (a missing portfolio) | **never**; proposes it | policy row G06; the only writes in the code are on an existing `<owner>/portfolio`: a new branch, its three files, a draft pull request, an in-place update of its own open pull request, and a correction comment on its own earlier pull request (`src/proofledger/portfolio.ts`, `run.ts`) |
 
 ## Confidence policy
 
