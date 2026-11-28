@@ -261,7 +261,15 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
     const l = rep?.authorship?.lookalikes[0];
     asks.push({ kind: "stale_pr", text: `Pull request #${m.pr} (${m.url}) credited ${m.claim} with authorship share ${m.old}; by account id the share is ${m.now === null ? "not supported" : fmtShare(m.now)}${l ? `, because ${rep!.authorship!.excluded.length} commit(s) belong to a different account, ${l.login} (id ${l.id}, created ${l.created_at?.slice(0, 10) ?? "unknown"})` : ""}. Did your account name change${l ? ` (is ${l.login} a former handle of yours)` : ""}? Please confirm the rename. Pull request #${m.pr} stays open and closable; a correction was ${input.apply ? "posted on it" : "planned for it"}.` });
   }
-  if (uniqFlags.includes("no_claims_to_publish")) asks.push({ kind: "nothing_found", text: "No claim could be backed by public evidence for this account in what was read. Nothing was published." });
+  if (uniqFlags.includes("no_claims_to_publish")) {
+    const empty = scan.repos.filter((r) => r.authorship?.rule === "D1-empty-repository").map((r) => r.repo);
+    asks.push({
+      kind: "nothing_found",
+      text: empty.length > 0
+        ? `${empty.join(", ")} ${empty.length === 1 ? "is" : "are"} empty (no commits), so there is nothing to attribute or to claim. Nothing was written and no authorship question is open. Come back after the first commit.`
+        : "No claim could be backed by public evidence for this account in what was read. Nothing was published.",
+    });
+  }
 
   // ---- 4. act ----
   const writes = noWrites();

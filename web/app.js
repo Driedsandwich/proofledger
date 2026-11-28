@@ -1022,7 +1022,8 @@
     }
     if (authorship.outcome !== "author" && authorship.outcome !== "co_author") return [];
     const topicLang = lang ?? facts.description.split(/\s+/)[0] ?? "general";
-    const topic = lang ? slugTopic(lang) : "general";
+    const docsOnly = !lang && facts.prose.length > 0;
+    const topic = lang ? slugTopic(lang) : docsOnly ? "documentation" : "general";
     const s = strengthFor(facts, authorship, subject);
     const ev2 = [];
     if (authorship.outcome === "co_author" && authorship.counts.subject === 0) {
@@ -1030,6 +1031,7 @@
     } else ev2.push(...commitEvidence());
     if (authorship.outcome === "author") {
       if (facts.tests.present) for (const p of facts.tests.paths.slice(0, 8)) ev2.push({ type: "tests", label: p, url: blob(facts, p), ref: p });
+      if (docsOnly) for (const p of facts.prose.slice(0, 12)) ev2.push({ type: "docs", label: p, url: blob(facts, p), ref: p });
       for (const w of facts.ci.workflows.slice(0, 3)) ev2.push({ type: "workflow", label: w, url: blob(facts, w), ref: w });
       if (facts.ci.green) {
         const greens = facts.ci.runs.filter((r) => r.status === "completed" && r.conclusion === "success").slice(0, 5);
@@ -1042,13 +1044,14 @@
     const context = [];
     if (lang && totalBytes > 0) context.push(`${lang}: ${fmt(langBytes[lang])} of ${fmt(totalBytes)} bytes in this repository (context only, not proof)`);
     const H = authorship.counts.human;
+    if (docsOnly) context.push(`GitHub reports no programming language for this repository; ${facts.prose.length} prose file(s) (Markdown or text) were found (context only, not proof)`);
     let text;
     if (authorship.outcome === "author") {
-      text = `Authored the ${topicLang} project ${facts.full_name}: ${A} of ${H} human commits are by this account`;
+      text = docsOnly ? `Wrote documentation in ${facts.full_name}: ${A} of ${H} human commits are by this account (${facts.prose.length} Markdown or text file${facts.prose.length === 1 ? "" : "s"})` : `Authored the ${topicLang} project ${facts.full_name}: ${A} of ${H} human commits are by this account`;
       const have = [s.signals.tests ? "tests" : "", s.signals.ci_green ? "a passing CI run" : "", s.signals.release ? "a published release" : ""].filter(Boolean);
       if (have.length > 0) text += `, with ${have.join(" and ")}`;
     } else {
-      text = `Contributed to the ${topicLang} project ${facts.full_name} (co-authored ${authorship.counts.trailer_verified || A} commit${(authorship.counts.trailer_verified || A) === 1 ? "" : "s"})`;
+      text = `Contributed to the ${docsOnly ? "documentation in" : `${topicLang} project`} ${facts.full_name} (co-authored ${authorship.counts.trailer_verified || A} commit${(authorship.counts.trailer_verified || A) === 1 ? "" : "s"})`;
       context.push(`This account authored ${A} commit${A === 1 ? "" : "s"} in ${facts.full_name}; the repository belongs to ${facts.owner.login}.`);
     }
     return [
@@ -1427,6 +1430,11 @@ ${section}`;
       rule = "D1-no-commit-data";
       shareOf = "commit list could not be read";
       notes.push("The commit list could not be read, so authorship is not evaluated.");
+    } else if (seen.length === 0) {
+      outcome = "unknown";
+      rule = "D1-empty-repository";
+      shareOf = "the repository has no commits";
+      notes.push("The repository is empty (it has no commits): there is nothing to attribute, so authorship is unknown. This is not a finding that the account is not the author.");
     } else if (facts.fork) {
       const denom = total ?? seen.length;
       share = denom > 0 ? A / denom : null;
@@ -1502,7 +1510,8 @@ ${section}`;
         conf *= 0.9;
         reasons.push("credit rests on trailers, not on authored commits (x0.9)");
       }
-      if (outcome === "unknown") {
+      if (rule === "D1-empty-repository") reasons.push("the commit list was read completely and it is empty");
+      else if (outcome === "unknown") {
         conf = Math.min(conf, 0.3);
         reasons.push("evidence cannot be tied to the owner's account id (capped at 0.3)");
       }
@@ -1643,6 +1652,17 @@ ${section}`;
       }
       if (e.type === "file" && TEST_FILE.test(String(e.name))) testPaths.push(String(e.path));
     }
+    const prose = [];
+    if (!Object.values(languages).some((n) => Number(n) > 0)) {
+      const PROSE = /\.(md|markdown|mdx|rst|txt|adoc|org)$/i;
+      for (const e of rootEntries) if (e.type === "file" && PROSE.test(String(e.name))) prose.push(String(e.path));
+      for (const d of rootEntries.filter((e) => e.type === "dir" && !String(e.name).startsWith(".")).slice(0, 3)) {
+        const r = await call(`/contents/${d.path}`);
+        if (r.status === 200 && Array.isArray(r.body)) {
+          for (const f of r.body) if (f.type === "file" && PROSE.test(String(f.name))) prose.push(String(f.path));
+        }
+      }
+    }
     const wf = await call("/contents/.github/workflows");
     const workflows = wf.status === 200 && Array.isArray(wf.body) ? wf.body.filter((e) => e.type === "file" && /\.ya?ml$/i.test(e.name)).map((e) => String(e.path)) : [];
     const runsRes = await call("/actions/runs");
@@ -1690,6 +1710,7 @@ ${section}`;
       author_query: authorQuery,
       contributors,
       root: rootEntries.map((e) => ({ name: String(e.name), type: String(e.type), path: String(e.path) })),
+      prose: prose.slice(0, 40),
       tests: { present: testPaths.length > 0, paths: testPaths, dirs_checked: dirsChecked },
       ci: {
         workflows,
@@ -2054,7 +2075,13 @@ ${section}`;
       const l = rep?.authorship?.lookalikes[0];
       asks.push({ kind: "stale_pr", text: `Pull request #${m.pr} (${m.url}) credited ${m.claim} with authorship share ${m.old}; by account id the share is ${m.now === null ? "not supported" : fmtShare(m.now)}${l ? `, because ${rep.authorship.excluded.length} commit(s) belong to a different account, ${l.login} (id ${l.id}, created ${l.created_at?.slice(0, 10) ?? "unknown"})` : ""}. Did your account name change${l ? ` (is ${l.login} a former handle of yours)` : ""}? Please confirm the rename. Pull request #${m.pr} stays open and closable; a correction was ${input.apply ? "posted on it" : "planned for it"}.` });
     }
-    if (uniqFlags.includes("no_claims_to_publish")) asks.push({ kind: "nothing_found", text: "No claim could be backed by public evidence for this account in what was read. Nothing was published." });
+    if (uniqFlags.includes("no_claims_to_publish")) {
+      const empty = scan.repos.filter((r) => r.authorship?.rule === "D1-empty-repository").map((r) => r.repo);
+      asks.push({
+        kind: "nothing_found",
+        text: empty.length > 0 ? `${empty.join(", ")} ${empty.length === 1 ? "is" : "are"} empty (no commits), so there is nothing to attribute or to claim. Nothing was written and no authorship question is open. Come back after the first commit.` : "No claim could be backed by public evidence for this account in what was read. Nothing was published."
+      });
+    }
     const writes = noWrites();
     let events = [];
     let plan = null;

@@ -119,7 +119,8 @@ export function extractClaims(facts: RepoFacts, authorship: Authorship, subject:
   if (authorship.outcome !== "author" && authorship.outcome !== "co_author") return [];
 
   const topicLang = lang ?? facts.description.split(/\s+/)[0] ?? "general";
-  const topic = lang ? slugTopic(lang) : "general";
+  const docsOnly = !lang && facts.prose.length > 0;
+  const topic = lang ? slugTopic(lang) : docsOnly ? "documentation" : "general";
   const s = strengthFor(facts, authorship, subject);
   const ev: Evidence[] = [];
   if (authorship.outcome === "co_author" && authorship.counts.subject === 0) {
@@ -127,6 +128,7 @@ export function extractClaims(facts: RepoFacts, authorship: Authorship, subject:
   } else ev.push(...commitEvidence());
   if (authorship.outcome === "author") {
     if (facts.tests.present) for (const p of facts.tests.paths.slice(0, 8)) ev.push({ type: "tests", label: p, url: blob(facts, p), ref: p });
+    if (docsOnly) for (const p of facts.prose.slice(0, 12)) ev.push({ type: "docs", label: p, url: blob(facts, p), ref: p });
     for (const w of facts.ci.workflows.slice(0, 3)) ev.push({ type: "workflow", label: w, url: blob(facts, w), ref: w });
     if (facts.ci.green) {
       const greens = facts.ci.runs.filter((r) => r.status === "completed" && r.conclusion === "success").slice(0, 5);
@@ -140,14 +142,15 @@ export function extractClaims(facts: RepoFacts, authorship: Authorship, subject:
   const context: string[] = [];
   if (lang && totalBytes > 0) context.push(`${lang}: ${fmt(langBytes[lang]!)} of ${fmt(totalBytes)} bytes in this repository (context only, not proof)`);
   const H = authorship.counts.human;
+  if (docsOnly) context.push(`GitHub reports no programming language for this repository; ${facts.prose.length} prose file(s) (Markdown or text) were found (context only, not proof)`);
 
   let text: string;
   if (authorship.outcome === "author") {
-    text = `Authored the ${topicLang} project ${facts.full_name}: ${A} of ${H} human commits are by this account`;
+    text = docsOnly ? `Wrote documentation in ${facts.full_name}: ${A} of ${H} human commits are by this account (${facts.prose.length} Markdown or text file${facts.prose.length === 1 ? "" : "s"})` : `Authored the ${topicLang} project ${facts.full_name}: ${A} of ${H} human commits are by this account`;
     const have = [s.signals.tests ? "tests" : "", s.signals.ci_green ? "a passing CI run" : "", s.signals.release ? "a published release" : ""].filter(Boolean);
     if (have.length > 0) text += `, with ${have.join(" and ")}`;
   } else {
-    text = `Contributed to the ${topicLang} project ${facts.full_name} (co-authored ${authorship.counts.trailer_verified || A} commit${(authorship.counts.trailer_verified || A) === 1 ? "" : "s"})`;
+    text = `Contributed to the ${docsOnly ? "documentation in" : `${topicLang} project`} ${facts.full_name} (co-authored ${authorship.counts.trailer_verified || A} commit${(authorship.counts.trailer_verified || A) === 1 ? "" : "s"})`;
     context.push(`This account authored ${A} commit${A === 1 ? "" : "s"} in ${facts.full_name}; the repository belongs to ${facts.owner.login}.`);
   }
 

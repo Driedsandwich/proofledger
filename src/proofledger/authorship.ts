@@ -144,6 +144,12 @@ export async function decideAuthorship(gh: GitHubClient, facts: RepoFacts, subje
     rule = "D1-no-commit-data";
     shareOf = "commit list could not be read";
     notes.push("The commit list could not be read, so authorship is not evaluated.");
+  } else if (seen.length === 0) {
+    // a 409 or an empty list: the repository has no commits. Nobody is blamed and nobody is credited.
+    outcome = "unknown";
+    rule = "D1-empty-repository";
+    shareOf = "the repository has no commits";
+    notes.push("The repository is empty (it has no commits): there is nothing to attribute, so authorship is unknown. This is not a finding that the account is not the author.");
   } else if (facts.fork) {
     const denom = total ?? seen.length;
     share = denom > 0 ? A / denom : null;
@@ -223,7 +229,8 @@ export async function decideAuthorship(gh: GitHubClient, facts: RepoFacts, subje
       conf *= 0.9;
       reasons.push("credit rests on trailers, not on authored commits (x0.9)");
     }
-    if (outcome === "unknown") {
+    if (rule === "D1-empty-repository") reasons.push("the commit list was read completely and it is empty");
+    else if (outcome === "unknown") {
       conf = Math.min(conf, 0.3);
       reasons.push("evidence cannot be tied to the owner's account id (capped at 0.3)");
     }

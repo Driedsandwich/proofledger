@@ -32,6 +32,8 @@ export interface FakeRepo {
   languages?: Record<string, number>;
   description?: string;
   root?: { name: string; type: "file" | "dir" }[];
+  /** files inside a root directory: "notes" -> ["week1.md"] */
+  dirs?: Record<string, string[]>;
   tests?: string[];
   workflows?: string[];
   runs?: FakeRun[];
@@ -57,6 +59,7 @@ export function repoFile(o: FakeRepo): FixtureFile {
       })),
     );
   r[`${base}/contents/`] = o.empty ? missing() : ok((o.root ?? []).map((e) => ({ name: e.name, path: e.name, type: e.type })));
+  for (const [d, files] of Object.entries(o.dirs ?? {})) r[`${base}/contents/${d}`] = ok(files.map((f) => ({ name: f, path: `${d}/${f}`, type: "file" })));
   r[`${base}/contents/tests`] = o.tests && o.tests.length > 0 ? ok(o.tests.map((t) => ({ name: t.split("/").pop(), path: t, type: "file" }))) : missing();
   r[`${base}/contents/.github/workflows`] = o.workflows && o.workflows.length > 0 ? ok(o.workflows.map((w) => ({ name: w.split("/").pop(), path: w, type: "file" }))) : missing();
   r[`${base}/actions/runs`] = ok({

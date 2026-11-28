@@ -115,6 +115,17 @@ export async function fetchRepoFacts(
     if (e.type === "file" && TEST_FILE.test(String(e.name))) testPaths.push(String(e.path));
   }
 
+  // no code language at all: look for prose files (a notes or documentation repository), root plus up to 3 directories
+  const prose: string[] = [];
+  if (!Object.values(languages).some((n) => Number(n) > 0)) {
+    const PROSE = /\.(md|markdown|mdx|rst|txt|adoc|org)$/i;
+    for (const e of rootEntries) if (e.type === "file" && PROSE.test(String(e.name))) prose.push(String(e.path));
+    for (const d of rootEntries.filter((e) => e.type === "dir" && !String(e.name).startsWith(".")).slice(0, 3)) {
+      const r = await call(`/contents/${d.path}`);
+      if (r.status === 200 && Array.isArray(r.body)) for (const f of r.body) if (f.type === "file" && PROSE.test(String(f.name))) prose.push(String(f.path));
+    }
+  }
+
   const wf = await call("/contents/.github/workflows");
   const workflows: string[] =
     wf.status === 200 && Array.isArray(wf.body) ? wf.body.filter((e: any) => e.type === "file" && /\.ya?ml$/i.test(e.name)).map((e: any) => String(e.path)) : [];
@@ -174,6 +185,7 @@ export async function fetchRepoFacts(
     author_query: authorQuery,
     contributors,
     root: rootEntries.map((e) => ({ name: String(e.name), type: String(e.type), path: String(e.path) })),
+    prose: prose.slice(0, 40),
     tests: { present: testPaths.length > 0, paths: testPaths, dirs_checked: dirsChecked },
     ci: {
       workflows,

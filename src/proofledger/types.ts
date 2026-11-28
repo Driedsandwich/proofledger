@@ -84,6 +84,8 @@ export interface RepoFacts {
   author_query: CommitInfo[] | null;
   contributors: { login: string; contributions: number }[] | null;
   root: { name: string; type: string; path: string }[];
+  /** prose files (Markdown, text) in the root and one directory level; only looked for when GitHub reports no code language at all */
+  prose: string[];
   tests: { present: boolean; paths: string[]; dirs_checked: { path: string; status: number }[] };
   ci: { workflows: string[]; /** runs of a workflow file that exists in the repository: the only runs counted as CI */ runs: WorkflowRun[]; /** runs that belong to no workflow file in the repository (Pages builds, deleted workflows): listed, never counted */ other_runs: WorkflowRun[]; latest: WorkflowRun | null; green: boolean; workflow_lookup: number; runs_lookup: number };
   releases: ReleaseInfo[];
@@ -127,7 +129,7 @@ export interface Authorship {
 }
 
 export interface Evidence {
-  type: "commit" | "trailer_commit" | "tests" | "workflow" | "ci_run" | "release" | "language" | "contributors" | "repo";
+  type: "commit" | "trailer_commit" | "tests" | "docs" | "workflow" | "ci_run" | "release" | "language" | "contributors" | "repo";
   label: string;
   url: string;
   ref?: string;
