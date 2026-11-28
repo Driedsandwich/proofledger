@@ -36,12 +36,13 @@ No secret is stored. The token is read from `GITHUB_TOKEN`, sent only as a heade
 | Overwrite a section the owner edited by hand | **never**; asks instead | policy row G02 |
 | Remove or downgrade an existing claim | only as a proposal inside a pull request the owner merges | policy row G03 |
 | Write into somebody else's repository | never | writes go to `<owner>/portfolio` only |
+| Create a repository (a missing portfolio) | **never**; proposes it | policy row G06; `GitHubClient.send` is only called for the branch, the three files and the pull request of an existing portfolio |
 
 ## Confidence policy
 
 - Confidence is **built from data coverage**, never taken from a model: how much of the history was read, how many commits are linked to no account, whether credit rests on trailers only. The formula is in `docs/DECISION_MAP.md` (D1).
 - Under 0.5 the system does not write (it asks). A partial lookup multiplies a claim's confidence by 0.8.
-- The middle strength (`supported`) rests on a threshold nobody has validated yet, so it is always held for the owner's answer.
+- Strength does not decide whether the system asks: proven, supported and weak claims all go to a draft pull request that the owner merges or closes. What makes it ask is the list below.
 - An LLM, if ever plugged in, is capped below the writing line and can only reword.
 
 ## Hand-over to a person
@@ -49,11 +50,13 @@ No secret is stored. The token is read from `GITHUB_TOKEN`, sent only as a heade
 The system stops and asks, in the terminal output and in the pull-request comment where one exists, when:
 
 1. the owner edited the generated section by hand (asks: keep my wording / regenerate);
-2. an earlier pull request credited something this run does not (asks: did your account name change?);
-3. a near-duplicate account holds the commits (asks: did you mean another repository?);
-4. a trailer names the owner but links to no account (asks: is this contribution yours?);
-5. the only creditable item is a fork contribution, or the claim is `supported` (asks: show it, show it as weak, or leave it out?);
-6. nothing evidence-backed was found.
+2. a name that is not the owner's, or no account's, sits where the owner's would: an earlier pull request credited another account's commits (asks: did your account name change?), a near-duplicate account holds the commits (asks: did you mean another repository?), or a trailer names the owner but links to no account (asks: is this contribution yours?);
+3. a CV line has no evidence in the commit records, or its figure, outcome or role cannot be shown by them (asks: drop it or soften it; the CV text is never rewritten);
+4. the owner has no portfolio repository (proposes creating one; the system never creates it) or it could not be read (asks to run again after the limit resets);
+5. the data is too thin to write (confidence under 0.5);
+6. nothing evidence-backed was found, for example an empty repository.
+
+A claim is not asked about because of its strength or because it is a fork contribution: it goes to a draft pull request that the owner merges or closes.
 
 Each question names the repository, the numbers and the two or three answers that are possible. Nothing is published while a question is open. A person can also read every decision (`decisions.jsonl`) and every evidence link.
 
@@ -75,6 +78,7 @@ Each question names the repository, the numbers and the two or three answers tha
 - The "earlier pull request credits a different share" flag fires when a share moves by more than 0.005, so ordinary new commits can also make the bot ask "did your account name change?". The question is cautious, not wrong, but noisy.
 - The near-duplicate account test (git name equal to the owner's name, login equal to a name the owner uses, or login within 2 edits) can match unrelated people with short logins; it only ever asks, it never decides.
 - With a pull request already open, a run for a second repository is merged into that pull request's `claims.json` (one open pull request, earlier claims kept); the idempotency key still covers the claim set of the run, not the union.
+- Two of the 16 fixed cases differ from the code on purpose and stay FAIL in `docs/TEST_RESULTS.md` (the fixed files are untouched): D06 and D12 expect a question for a `supported` claim and for a weak fork contribution; the general gate sends both to a draft pull request. The reasons are in `docs/BUILD_TRAIL.md`.
 - All 16 fixed cases and the extra tests run against recorded fictional answers. **Live GitHub was not called in this build**; the first real run may show differences in answers (for example a larger `actions/runs` list or private repositories that return 404).
 - The tool reads public data only. Private repositories, organisation-only repositories and contributions to other people's repositories are invisible unless they are the target.
 - Heuristics (test folders, noun-phrase matching) can miss a true match; they are written to fail on the side of "not verifiable".
