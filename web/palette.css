@@ -1,0 +1,65 @@
+/* Verification Stamp */
+/* Counts use --text on --surface-strong; verdict markers sit on --surface.
+   Offset focus rings onto the surrounding neutral surface.
+   Audit with --min-cvd-delta-e 10. */
+:root {
+  --background: #FFFFFF;
+  --surface: #D0D0D0;
+  --surface-strong: #A6A6A6;
+  --border: #6D6D6D;
+  --text: #151515;
+  --text-muted: #3B3B3B;
+  --accent: #182644;
+  --on-accent: #F4E9CE;
+  --success: #5A963C;
+  --on-success: #311900;
+  --danger: #B42D1E;
+  --on-danger: #D2E1FF;
+  --warning: #F79E23;
+  --on-warning: #563929;
+  --focus: #23556D;
+  --decision-1: #00784B;
+  --decision-2: #A8409B;
+  --decision-3: #0F2D96;
+}
+
+/* audit:contrast body normal --text --background */
+/* audit:contrast muted-copy normal --text-muted --background */
+/* audit:contrast on-accent normal --on-accent --accent */
+/* audit:contrast decision-1-mark nontext --decision-1 --surface */
+
+/* audit:ladder grayscale
+   --background --surface --surface-strong
+   --border --text-muted --text */
+
+/* audit:group decisions
+   --decision-1 --decision-2 --decision-3 */
+
+/* audit:group key-role-separation
+   --accent --success --decision-1 */
+
+/* audit:group negative-role-separation
+   --danger --decision-2 */
+
+/* audit:contrast body-on-surface normal --text --surface */
+/* audit:contrast body-on-strong normal --text --surface-strong */
+/* audit:contrast muted-on-surface normal --text-muted --surface */
+/* audit:contrast muted-on-strong normal --text-muted --surface-strong */
+/* audit:contrast count large --text --surface-strong */
+/* audit:contrast decision-2-mark nontext --decision-2 --surface */
+/* audit:contrast decision-3-mark nontext --decision-3 --surface */
+/* audit:contrast weak-mark nontext --text-muted --surface */
+/* audit:contrast on-success normal --on-success --success */
+/* audit:contrast on-danger normal --on-danger --danger */
+/* audit:contrast on-warning normal --on-warning --warning */
+/* audit:contrast search-button nontext --accent --background */
+/* audit:contrast search-field-on-background nontext --border --background */
+/* audit:contrast control-edge-on-surface nontext --border --surface */
+/* audit:contrast focus-on-background nontext --focus --background */
+/* audit:contrast focus-on-surface nontext --focus --surface */
+/* audit:contrast focus-on-strong nontext --focus --surface-strong */
+
+/* audit:group all-roles
+   --background --surface --surface-strong --border --text --text-muted
+   --accent --on-accent --success --on-success --danger --on-danger
+   --warning --on-warning --focus --decision-1 --decision-2 --decision-3 */
