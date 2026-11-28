@@ -549,7 +549,9 @@
   };
 
   // src/proofledger/audit.ts
-  var AUTHORSHIP_VERBS = /* @__PURE__ */ new Set(["built", "implemented", "created", "developed", "designed", "wrote", "authored", "engineered", "added", "shipped", "launched", "architected", "coded", "programmed", "founded"]);
+  var AUTHORSHIP_VERBS = /* @__PURE__ */ new Set(["built", "implemented", "created", "developed", "designed", "wrote", "authored", "engineered", "added", "shipped", "launched", "architected", "coded", "programmed", "founded", "rewrote", "rebuilt", "ported", "refactored", "migrated", "configured", "introduced", "maintained"]);
+  var OUTCOME_VERBS = /* @__PURE__ */ new Set(["improved", "increased", "reduced", "decreased", "boosted", "cut", "lowered", "raised", "grew", "accelerated", "saved", "doubled", "tripled", "halved", "drove", "lifted"]);
+  var ROLE_VERBS = /* @__PURE__ */ new Set(["led", "lead", "managed", "mentored", "coached", "supervised", "directed", "headed", "spearheaded", "coordinated", "oversaw"]);
   var LANGS = [
     "JavaScript",
     "TypeScript",
@@ -582,7 +584,7 @@
   ];
   var CASE_SENSITIVE_LANGS = /* @__PURE__ */ new Set(["Go", "C", "R", "SQL"]);
   var STOP = new Set(
-    "a an the and or of for in on at to by with without from into over under per as is are was were be been that which who this these those it its their our my using use used handling supports supporting support enabling provides providing running allowing ensuring achieving serving managing based new several multiple various project projects application applications app apps tool tools system systems solution solutions software code codebase feature features team teams every each all while through via across more less than also both can will helped help".split(/\s+/)
+    "a an the and or of for in on at to by with without from into over under per as is are was were be been that which who this these those it its their our my using use used handling supports supporting support enabling provides providing running allowing ensuring achieving serving managing based new several multiple various project projects application applications app apps tool tools system systems solution solutions software code codebase feature features team teams every each all while through via across more less than also both can will helped help up out off down making library libraries package packages module modules framework frameworks".split(/\s+/)
   );
   function tokens(s) {
     return s.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9+#]+/).filter(Boolean);
@@ -613,8 +615,13 @@
     const verbMatch = /^\s*([A-Za-z]+)/.exec(text);
     const verb = verbMatch ? verbMatch[1] : "";
     if (verbMatch) w = " ".repeat(verbMatch[0].length) + w.slice(verbMatch[0].length);
-    if (AUTHORSHIP_VERBS.has(verb.toLowerCase())) parts.push({ kind: "authorship", text: verb });
-    take(/\b\d[\d,.]*\s?(?:k|m|b|x|%)?\+?\s*(?:requests?|reqs?|users?|customers?|downloads?|stars?|ms|milliseconds|qps|rps|rows|records|messages|events|developers|installs?|visitors|engineers|people|members|contributors|employees|teammates|students|percent|%)(?:\s+(?:per|\/|a)\s+(?:second|sec|s|minute|min|day|hour))?/gi, "metric");
+    const lv = verb.toLowerCase();
+    if (AUTHORSHIP_VERBS.has(lv) || lv === "set" && /^\s*set\s+up\b/i.test(text)) parts.push({ kind: "authorship", text: verb });
+    if (OUTCOME_VERBS.has(lv)) parts.push({ kind: "outcome", text: verb });
+    if (ROLE_VERBS.has(lv)) parts.push({ kind: "role", text: verb });
+    const CMP = "(?:\\s+(?:faster|slower|quicker|cheaper|smaller|larger|bigger|higher|lower|more|less|fewer|better))?";
+    take(new RegExp(`~?\\b\\d[\\d,.]*\\s?(?:x|\xD7)(?![A-Za-z0-9])${CMP}|\\b\\d[\\d,.]*\\s?(?:times|fold)\\b${CMP}`, "gi"), "metric");
+    take(/\b(?:\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|thousand|million|dozen)\s?(?:k|m|b|x|%)?\+?\s*(?:requests?|reqs?|users?|customers?|downloads?|stars?|ms|milliseconds|qps|rps|rows|records|messages|events|developers|installs?|visitors|engineers|people|members|contributors|employees|teammates|students|percent|%)(?:\s+(?:per|\/|a)\s+(?:second|sec|s|minute|min|day|hour))?/gi, "metric");
     take(/\b(?:reduc|improv|increas|cut|boost|sp[ei]d)\w*\s+[\w\s-]{0,30}?\bby\s+\d[\d,.]*\s?(?:%|x|percent)?/gi, "metric");
     take(/\bon\s+(?:every|each)\s+(?:push|commit|pull request|pr|merge)\b|\bon\s+push\b/gi, "ci_trigger");
     take(/\bruns?\s+(?:the\s+)?(?:whole\s+|full\s+|entire\s+)?(?:test suite|tests?)\b/gi, "ci_runs_tests");
@@ -685,30 +692,33 @@
         ...base,
         verdict: "unbacked",
         matched: [],
-        unverifiable: [{ part: bullet.text, reason: a.outcome === "not_author" ? `by account id the owner authored ${a.counts.subject} of ${a.counts.human} commits in ${f.full_name}; a README or CV sentence is not authorship` : "authorship could not be established from commit metadata" }],
+        unverifiable: [{ part: bullet.text, kind: "authorship", reason: a.outcome === "not_author" ? `by account id the owner authored ${a.counts.subject} of ${a.counts.human} commits in ${f.full_name}; a README or CV sentence is not authorship` : "authorship could not be established from commit metadata" }],
         reason: `D1 for ${f.full_name} is ${a.outcome} (${a.rule})`
       };
     }
     if (hasAuthorVerb) {
       if (a.outcome === "author") matched.push({ part: bullet.parts.find((p) => p.kind === "authorship").text, kind: "authorship", evidence: commitEv(3), note: `${a.counts.subject} of ${a.counts.human} human commits are by this account` });
-      else unverifiable.push({ part: bullet.parts.find((p) => p.kind === "authorship").text, reason: `the owner is a co-author of ${f.full_name}, not its main author` });
+      else unverifiable.push({ part: bullet.parts.find((p) => p.kind === "authorship").text, kind: "authorship", reason: `the owner is a co-author of ${f.full_name}, not its main author` });
     }
     let content = 0;
     for (const p of bullet.parts) {
       switch (p.kind) {
         case "authorship":
+        case "outcome":
+        case "role":
           break;
+        // judged after the loop: authorship above, outcome and role below
         case "language": {
           content++;
           const key = Object.keys(f.languages).find((k) => k.toLowerCase() === p.text.toLowerCase());
           if (key) matched.push({ part: p.text, kind: "language", evidence: [ev("language", `${key}: ${f.languages[key].toLocaleString("en-US")} bytes`, f.html_url)], note: "language bytes are context; the commits above are the authorship evidence" });
-          else unverifiable.push({ part: p.text, reason: `${p.text} is not among the languages GitHub reports for ${f.full_name}` });
+          else unverifiable.push({ part: p.text, kind: p.kind, reason: `${p.text} is not among the languages GitHub reports for ${f.full_name}` });
           break;
         }
         case "tests":
           content++;
           if (f.tests.present) matched.push({ part: p.text, kind: "tests", evidence: f.tests.paths.slice(0, 4).map((t) => ev("tests", t, `${f.html_url}/blob/${f.default_branch}/${t}`, t)) });
-          else unverifiable.push({ part: p.text, reason: "no tests were found in the repository" });
+          else unverifiable.push({ part: p.text, kind: p.kind, reason: "no tests were found in the repository" });
           break;
         case "ci":
           content++;
@@ -716,7 +726,7 @@
             const e = f.ci.workflows.slice(0, 2).map((w) => ev("workflow", w, `${f.html_url}/blob/${f.default_branch}/${w}`, w));
             if (f.ci.latest) e.push(ev("ci_run", `CI run ${f.ci.latest.id} (${f.ci.latest.conclusion})`, f.ci.latest.url, String(f.ci.latest.id)));
             matched.push({ part: p.text, kind: "ci", evidence: e });
-          } else unverifiable.push({ part: p.text, reason: "no CI workflow was found in the repository" });
+          } else unverifiable.push({ part: p.text, kind: p.kind, reason: "no CI workflow was found in the repository" });
           break;
         case "ci_runs_tests":
         case "ci_trigger": {
@@ -728,11 +738,11 @@
             text = r.status === 200 ? fileText(r) : null;
           }
           if (!wf || text === null) {
-            unverifiable.push({ part: p.text, reason: wf ? `the workflow file ${wf} could not be read` : "no CI workflow was found" });
+            unverifiable.push({ part: p.text, kind: p.kind, reason: wf ? `the workflow file ${wf} could not be read` : "no CI workflow was found" });
           } else {
             const ok = p.kind === "ci_runs_tests" ? /\btest/i.test(text) : /\bpush\b/i.test(text.split(/\n(?=jobs:)/)[0] ?? text);
             if (ok) matched.push({ part: p.text, kind: p.kind, evidence: [ev("workflow", wf, `${f.html_url}/blob/${f.default_branch}/${wf}`, wf)], note: p.kind === "ci_runs_tests" ? "the workflow file runs a test command" : "the workflow file is triggered on push" });
-            else unverifiable.push({ part: p.text, reason: `${wf} does not show ${p.kind === "ci_runs_tests" ? "a test command" : "a push trigger"}` });
+            else unverifiable.push({ part: p.text, kind: p.kind, reason: `${wf} does not show ${p.kind === "ci_runs_tests" ? "a test command" : "a push trigger"}` });
           }
           break;
         }
@@ -740,7 +750,7 @@
           content++;
           const rel = f.releases.filter((r) => !r.draft && r.author_id === subject.id);
           if (rel.length > 0) matched.push({ part: p.text, kind: "release", evidence: rel.slice(0, 3).map((r) => ev("release", `release ${r.tag}`, r.url, r.tag)) });
-          else unverifiable.push({ part: p.text, reason: "no published release by the owner was found" });
+          else unverifiable.push({ part: p.text, kind: p.kind, reason: "no published release by the owner was found" });
           break;
         }
         case "metric": {
@@ -749,9 +759,9 @@
           const benchPath = [...view.pathHits.keys()].find((t) => /^(bench|benchmark|benchmarks|load|loadtest|perf|performance|stress|k6|locust|profil)/.test(t));
           const msg = num ? view.commitsBy.find((c) => [...c.tokens].some((t) => t === num.replace(/[,.]$/, ""))) : void 0;
           if (benchPath) matched.push({ part: p.text, kind: "metric", evidence: [ev("tests", benchPath, view.pathHits.get(benchPath))], note: "a benchmark or load-test path exists; the number itself is not checked against it" });
-          else if (msg) matched.push({ part: p.text, kind: "metric", evidence: [ev("commit", `commit ${msg.sha.slice(0, 7)}`, msg.url, msg.sha)] });
-          else if (/\b(engineers|people|members|contributors|employees|teammates|students|developers|users|customers)\b/i.test(p.text)) unverifiable.push({ part: p.text, reason: `a headcount or audience size cannot be read from commit records (${f.full_name})` });
-          else unverifiable.push({ part: p.text, reason: `a figure with a unit, but no benchmark, load test or recorded measurement exists in the repository evidence (${f.full_name})` });
+          else if (/\b(engineers|people|members|contributors|employees|teammates|students|developers|users|customers)\b/i.test(p.text)) unverifiable.push({ part: p.text, kind: p.kind, reason: `a headcount or audience size cannot be read from commit records (${f.full_name})` });
+          else if (msg) unverifiable.push({ part: p.text, kind: p.kind, reason: `a commit message by the owner repeats the figure (${msg.sha.slice(0, 7)}), but a commit message is the owner's own text and not a measurement, and no benchmark or load test exists in ${f.full_name}` });
+          else unverifiable.push({ part: p.text, kind: p.kind, reason: `a figure with a unit, but no benchmark, load test or recorded measurement exists in the repository evidence (${f.full_name})` });
           break;
         }
         case "term": {
@@ -775,14 +785,34 @@
             }
             if (e.length === 0) e.push(ev("repo", `${f.full_name} (the word occurs only in the repository name or description: weak evidence)`, f.html_url));
             matched.push({ part: p.text, kind: "term", evidence: e });
-          } else unverifiable.push({ part: p.text, reason: `nothing in the owner's commit messages, the repository name, description or file paths mentions ${missing.map((m) => `"${m}"`).join(", ")}` });
+          } else unverifiable.push({ part: p.text, kind: p.kind, reason: `nothing in the owner's commit messages, the repository name, description or file paths mentions ${missing.map((m) => `"${m}"`).join(", ")}` });
           break;
+        }
+      }
+    }
+    const lead = bullet.parts.find((p) => p.kind === "outcome" || p.kind === "role");
+    let leadFailed = false;
+    if (lead) {
+      content++;
+      if (lead.kind === "role") {
+        const people = a.by_account.filter((x) => !x.bot).length;
+        unverifiable.push({ part: lead.text, kind: "role", reason: `leading or managing others is not something commit records show; the commits in ${f.full_name} come from ${people} account(s)${a.counts.other_accounts > 0 ? ` (${a.counts.other_accounts} commit(s) are by accounts other than this one, which says nothing about who led)` : ""}` });
+        leadFailed = true;
+      } else {
+        const m = matched.find((x) => x.kind === "metric");
+        if (m) matched.push({ part: lead.text, kind: "outcome", evidence: m.evidence, note: "an outcome is only as backed as its figure: a measurement path exists, the result itself is not checked" });
+        else {
+          unverifiable.push({ part: lead.text, kind: "outcome", reason: `"${lead.text}" claims an outcome; commit records show what was changed, not what it achieved, and no benchmark or recorded measurement exists in ${f.full_name}` });
+          leadFailed = true;
         }
       }
     }
     let verdict;
     let reason;
-    if (content === 0 && !matched.some((m) => m.kind !== "authorship")) {
+    if (leadFailed) {
+      verdict = "unbacked";
+      reason = `the main claim of this bullet ("${lead.text}") is ${lead.kind === "role" ? "a role" : "an outcome"} that commit records cannot show; the things it names may exist in ${f.full_name}, which does not back that claim`;
+    } else if (content === 0 && !matched.some((m) => m.kind !== "authorship")) {
       verdict = "unbacked";
       reason = "nothing in this bullet can be checked against public records";
     } else if (matched.filter((m) => m.kind !== "authorship").length === 0) {

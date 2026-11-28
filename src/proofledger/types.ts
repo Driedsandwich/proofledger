@@ -185,7 +185,7 @@ export interface BulletVerdict {
   verb: string; // first word
   verdict: Verdict;
   matched: { part: string; kind: string; evidence: Evidence[]; note?: string }[];
-  unverifiable: { part: string; reason: string }[];
+  unverifiable: { part: string; reason: string; /** what kind of part it was: authorship, language, tests, ci, metric, outcome, role, term ... */ kind?: string }[];
   repo: string | null;
   reason: string;
 }
