@@ -1,0 +1,177 @@
+/* Layout and type of the page. Every colour comes from a variable of palette.css (no colour value is written here).
+   Pairs used: --text or --text-muted on --background / --surface; --text on --surface-strong; --on-accent on --accent;
+   --on-success on --success; --on-warning on --warning; --on-danger on --danger; marks (--decision-*, --text-muted) on --surface;
+   --border for edges; --focus for the focus ring. Meaning is never carried by colour alone: every strength and verdict has a word and a mark. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0 auto;
+  max-width: 90rem;
+  padding: 1rem 1rem 2rem;
+  background: var(--background);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+h1, h2, h3, p, ul { margin: 0; }
+ul { padding-left: 1.2rem; }
+a { color: var(--text); text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: .08em; font-weight: 600; }
+.muted, .hint, .tag { color: var(--text-muted); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* top bar: name and the one input that starts everything */
+.top { display: grid; gap: .75rem; align-items: end; padding-bottom: .9rem; border-bottom: 1px solid var(--border); }
+#brand { font-size: 2.25rem; line-height: 1.05; letter-spacing: -.02em; }
+.tag { font-size: .85rem; margin-top: .25rem; }
+.scan label { display: block; font-weight: 700; font-size: .9rem; margin-bottom: .25rem; }
+.scan-row { display: flex; gap: .5rem; align-items: stretch; flex-wrap: wrap; }
+.scan-row input { flex: 1 1 12rem; min-width: 0; }
+input[type=text], input[type=password], textarea {
+  width: 100%;
+  font: inherit;
+  padding: .6rem .7rem;
+  border: 2px solid var(--border);
+  border-radius: .4rem;
+  background: var(--background);
+  color: var(--text);
+}
+textarea { resize: vertical; min-height: 6rem; }
+button {
+  font: inherit;
+  font-weight: 700;
+  padding: .6rem 1.1rem;
+  min-height: 2.75rem;
+  border: 2px solid var(--border);
+  border-radius: .4rem;
+  background: var(--background);
+  color: var(--text);
+  cursor: pointer;
+}
+button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+button.wide { width: 100%; margin-top: .5rem; }
+button:disabled { cursor: not-allowed; background: var(--surface); color: var(--text-muted); border-color: var(--border); border-style: dashed; }
+button.linklike { border: 0; background: none; padding: .5rem 0; min-height: 0; text-decoration: underline; text-underline-offset: .18em; }
+
+/* messages */
+#status { margin: .5rem 0 0; color: var(--text-muted); min-height: 1.2rem; }
+.notice { padding: .6rem .8rem; border: 2px solid var(--border); border-radius: .4rem; background: var(--surface); color: var(--text); margin: .6rem 0; font-weight: 600; }
+.notice-danger { background: var(--danger); color: var(--on-danger); border-color: var(--danger); }
+.notice-ok { background: var(--success); color: var(--on-success); border-color: var(--success); }
+.notice a { color: inherit; }
+.notice-ask { font-weight: 500; border-style: dashed; }
+
+/* first screen */
+.intro { margin: 1.25rem 0; padding: 1rem 1.1rem; border: 2px solid var(--border); border-radius: .5rem; background: var(--surface); display: grid; gap: .5rem; max-width: 46rem; }
+.eyebrow { font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+.intro h2 { font-size: 1.35rem; line-height: 1.25; }
+
+/* strength counts */
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin-top: 1rem; }
+.tile { background: var(--surface-strong); color: var(--text); border: 2px solid var(--border); border-radius: .5rem; padding: .6rem .8rem; display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.tile .n { font-size: 2.1rem; font-weight: 800; line-height: 1; }
+.tile .tl { font-size: 1.25rem; font-weight: 700; }
+.tile .mark { margin-right: .15rem; }
+.coverage { margin: .5rem 0 .6rem; font-weight: 600; }
+.banner:empty { display: none; }
+.banner { padding: .65rem .9rem; border-radius: .4rem; margin: .5rem 0; font-size: 1.05rem; }
+.banner-partial { background: var(--warning); color: var(--on-warning); }
+.banner-complete { background: var(--success); color: var(--on-success); }
+.banner details { margin-top: .4rem; font-size: .9rem; }
+.legend-box { margin: .5rem 0; border: 1px solid var(--border); border-radius: .4rem; padding: .4rem .8rem; background: var(--background); }
+.legend-box summary, .more-details summary, .work summary, .token-box summary { cursor: pointer; font-weight: 700; }
+.legend { list-style: none; padding: 0; margin-top: .4rem; display: grid; gap: .3rem; }
+.legend li { display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
+
+/* marks and pills: the mark sits on --surface */
+.mark { font-weight: 800; }
+.pill, .verdict { display: inline-flex; align-items: center; gap: .35rem; background: var(--surface); color: var(--text); border: 2px solid var(--border); border-radius: .35rem; padding: .1rem .55rem; font-weight: 800; white-space: nowrap; }
+.pill-proven .mark, .verdict-backed .mark { color: var(--decision-1); }
+.pill-supported .mark, .verdict-partially_backed .mark { color: var(--decision-3); }
+.pill-weak .mark { color: var(--text-muted); }
+.verdict-unbacked .mark { color: var(--decision-2); }
+.pill-proven { border-width: 3px; }
+.pill-weak { border-style: dashed; }
+.verdict-unbacked { border-style: dashed; }
+
+/* tabs */
+.tabs { display: flex; gap: .4rem; margin-top: 1rem; border-bottom: 2px solid var(--border); }
+.tab { border-bottom: 0; border-radius: .4rem .4rem 0 0; background: var(--background); margin-bottom: -2px; }
+.tab.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
+/* claims and the CV side */
+.layout { display: grid; gap: .8rem; margin-top: 1rem; align-items: start; }
+.claims-col { display: grid; gap: .8rem; }
+.claims-col h2, #panel-cv h2 { font-size: 1.6rem; }
+.card { border: 2px solid var(--border); border-radius: .5rem; padding: .8rem .95rem; background: var(--background); display: grid; gap: .35rem; }
+.card.held { border-style: dashed; }
+.card-head { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+.rule { color: var(--text-muted); font-size: .9rem; border-left: 2px solid var(--border); padding-left: .75rem; }
+.claim-text { font-size: 1.3rem; line-height: 1.25; font-weight: 800; }
+.repo { font-weight: 700; }
+.held-note { font-size: .9rem; color: var(--text-muted); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem .9rem; margin-top: .2rem; }
+.chip { display: inline-flex; gap: .3rem; align-items: baseline; }
+.chip .more { color: var(--text-muted); font-size: .85rem; }
+.more-details { margin-top: .3rem; }
+.more-details > *:not(summary) { margin-top: .4rem; }
+.ev-list { list-style: none; padding: 0; display: grid; gap: .2rem; }
+.ev-type { color: var(--text-muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; }
+.sub { font-weight: 700; margin-top: .6rem; }
+.excluded { border: 2px solid var(--border); border-radius: .4rem; padding: .5rem .8rem; display: flex; gap: .4rem .9rem; flex-wrap: wrap; align-items: baseline; background: var(--surface); }
+.excluded.unknown { border-style: dashed; display: block; }
+.excluded.unknown ul { margin-top: .3rem; }
+.side { border: 2px solid var(--border); border-radius: .5rem; padding: .8rem .95rem; background: var(--background); }
+.side h2 { font-size: 1.3rem; margin-bottom: .5rem; }
+.cv-mini-box { margin-top: .6rem; }
+.cv-mini { list-style: none; padding: 0; display: grid; gap: .6rem; }
+.cv-mini li { display: grid; gap: .25rem; border-top: 1px solid var(--border); padding-top: .5rem; }
+.cv-bullet { font-weight: 700; }
+.cv-note { font-size: .9rem; color: var(--text-muted); }
+.backed-row, .unv-row { font-size: .95rem; }
+#panel-cv { margin-top: 1rem; display: grid; gap: .7rem; }
+.cv-full { display: grid; gap: .8rem; }
+
+/* owner-only */
+.work, .owner { margin-top: 1.25rem; border: 2px solid var(--border); border-radius: .5rem; padding: .7rem .95rem; background: var(--background); }
+.work summary { padding: .2rem 0; }
+.work-body, #work-body { margin-top: .5rem; display: grid; gap: .4rem; font-size: .9rem; }
+.calls { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8rem; max-height: 14rem; overflow: auto; background: var(--surface); color: var(--text); border-radius: .3rem; padding: .5rem .5rem .5rem 1.6rem; }
+.owner h2 { font-size: 1.2rem; margin-bottom: .5rem; }
+.owner-row { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+.hint { font-size: .9rem; flex: 1 1 16rem; }
+.reason { margin-top: .5rem; font-weight: 600; }
+.reason.ok { font-weight: 500; }
+.token-box { margin-top: .6rem; }
+.token-box > *:not(summary) { margin-top: .5rem; }
+.pr-out { margin-top: .6rem; display: grid; gap: .4rem; }
+.pr-box { display: grid; gap: .4rem; }
+
+.foot { margin-top: 1.5rem; padding-top: .8rem; border-top: 1px solid var(--border); display: grid; gap: .4rem; font-size: .95rem; }
+.foot .muted { font-size: .85rem; }
+
+/* wide screens: the claim report on the left, the CV check on the right */
+@media (min-width: 62rem) {
+  body { padding: 1.5rem 2.25rem 2.5rem; }
+  .top { grid-template-columns: minmax(16rem, 22rem) 1fr; gap: 2rem; }
+  #brand { font-size: 3rem; }
+  .layout { grid-template-columns: minmax(0, 1fr) 22rem; }
+  .side { position: sticky; top: 1rem; }
+}
+/* one column: the CV box comes after the first claim, as in the chosen mock, then the other claims */
+@media (max-width: 61.99rem) {
+  .claims-col { display: contents; }
+  .layout > .side { order: 3; }
+  .claims-col > article.card:nth-of-type(n+2), .claims-col > .excluded, .claims-col > details { order: 5; }
+}
+@media (max-width: 40rem) {
+  body { padding: .9rem .9rem 2rem; }
+  .tiles { gap: .4rem; }
+  .tile { padding: .45rem .55rem; gap: .1rem; flex-direction: column; align-items: flex-start; }
+  .tile .n { font-size: 1.6rem; }
+  .tile .tl { font-size: .9rem; }
+  .claim-text { font-size: 1.15rem; }
+  .rule { border-left: 0; padding-left: 0; flex-basis: 100%; }
+  .tab { flex: 1; }
+}

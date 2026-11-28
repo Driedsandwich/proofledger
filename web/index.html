@@ -3,61 +3,99 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Proof Ledger: a portfolio that only claims what it can prove</title>
-<style>
-  :root { color-scheme: light; }
-  body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #111; background: #fff; max-width: 52rem; margin: 0 auto; padding: 1rem; }
-  h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
-  h2 { font-size: 1.1rem; margin: 1.5rem 0 .5rem; border-bottom: 1px solid #111; }
-  .lead { margin: 0 0 1rem; color: #333; }
-  .start { border: 2px solid #111; padding: .75rem 1rem; margin: 1rem 0; }
-  .start strong { display: block; margin-bottom: .25rem; }
-  label { display: block; font-weight: 600; margin: .75rem 0 .25rem; }
-  input[type=text], textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; border: 1px solid #111; background: #fff; color: #111; }
-  textarea { min-height: 7rem; }
-  button { font: inherit; font-weight: 600; padding: .5rem 1rem; border: 2px solid #111; background: #111; color: #fff; cursor: pointer; margin: .5rem .5rem 0 0; }
-  button.secondary { background: #fff; color: #111; }
-  button:disabled { opacity: .5; cursor: wait; }
-  .banner { border: 2px dashed #111; padding: .5rem .75rem; margin: 1rem 0; font-weight: 600; }
-  .card { border: 1px solid #111; padding: .5rem .75rem; margin: .75rem 0; }
-  .card.held { border-style: dashed; }
-  .badge { display: inline-block; border: 1px solid #111; padding: 0 .4rem; font-size: .85rem; font-weight: 700; text-transform: uppercase; }
-  .badge.proven { background: #111; color: #fff; }
-  .badge.supported { background: #ddd; }
-  .badge.weak { background: #fff; }
-  .meta { color: #333; font-size: .9rem; margin: .25rem 0; }
-  ul { margin: .25rem 0 .25rem 1.25rem; padding: 0; }
-  a { color: #111; }
-  table { border-collapse: collapse; width: 100%; }
-  th, td { border: 1px solid #111; padding: .3rem .5rem; text-align: left; vertical-align: top; }
-  .err { border: 2px solid #111; padding: .5rem .75rem; font-weight: 600; }
-  footer { margin-top: 2rem; font-size: .85rem; color: #333; }
-</style>
+<title>Claimcheck: a portfolio that only claims what it can prove</title>
+<meta name="description" content="Type a GitHub username or owner/repo. Every claim links to commits, tests and CI runs in public GitHub records; CV lines the records do not back are named.">
+<link rel="stylesheet" href="palette.css">
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
-<h1>Proof Ledger</h1>
-<p class="lead">A portfolio that only claims what it can prove. Every claim links to commits, tests and CI runs in public GitHub records, and weak claims say so.</p>
+<header class="top">
+  <div class="brand-block">
+    <h1 id="brand">Claimcheck</h1>
+    <p class="tag">Working name: Proof Ledger. A portfolio that only claims what it can prove.</p>
+  </div>
+  <form id="scan-form" class="scan" novalidate>
+    <label for="target">GitHub username or repository</label>
+    <div class="scan-row">
+      <input id="target" type="text" placeholder="octocat or owner/repo" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button id="scan" type="submit" class="primary">Scan</button>
+    </div>
+  </form>
+</header>
 
-<div class="start">
-  <strong>Start here</strong>
-  1. Type a GitHub user name or <code>owner/repo</code> below and press <b>Scan</b>.<br>
-  2. Optional: paste CV bullets (one per line) and press <b>Audit</b> to see which parts are backed.<br>
-  <b>Nothing is written to GitHub.</b> This page only reads public data without a key (60 requests an hour, shared by your network). A pull request is opened only from the command line, by the signed-in owner with their own token, and the owner merges it.
-</div>
+<div id="notice" role="alert"></div>
+<p id="status" role="status" aria-live="polite"></p>
 
-<label for="target">GitHub user name, owner/repo or URL</label>
-<input id="target" type="text" placeholder="for example: your-user-name or owner/repo" autocomplete="off" spellcheck="false">
-<label for="bullets">CV or README bullets to audit (one per line, optional)</label>
-<textarea id="bullets" placeholder="Built a REST API in Go with automated tests and continuous integration"></textarea>
-<div>
-  <button id="scan" type="button">Scan</button>
-  <button id="audit" type="button" class="secondary">Audit the bullets</button>
-</div>
+<section id="intro" class="intro" aria-labelledby="intro-h">
+  <p class="eyebrow">Start here</p>
+  <h2 id="intro-h">Type a GitHub username or owner/repo and press Scan</h2>
+  <p><strong>Nothing is written anywhere.</strong> Reads public GitHub data without a key (60 requests an hour); a draft pull request needs your own token and your merge.</p>
+  <p class="muted">You get each claim with a strength, the rule that set it and links to the commits, tests, CI runs and releases behind it. Forks and bot commits are not credited, and anything that could not be read is shown as unknown, never as empty.</p>
+</section>
 
-<div id="out" aria-live="polite"></div>
+<main id="result" hidden>
+  <section id="tiles-area" aria-label="Claims by strength">
+    <div class="tiles">
+      <div class="tile tile-proven"><span class="n" id="count-proven">0</span><span class="tl" id="label-proven"></span></div>
+      <div class="tile tile-supported"><span class="n" id="count-supported">0</span><span class="tl" id="label-supported"></span></div>
+      <div class="tile tile-weak"><span class="n" id="count-weak">0</span><span class="tl" id="label-weak"></span></div>
+    </div>
+    <p id="coverage" class="coverage"></p>
+    <div id="banner" class="banner" role="status"></div>
+    <details class="legend-box" open>
+      <summary>What the strengths mean</summary>
+      <ul id="legend" class="legend"></ul>
+    </details>
+    <div id="asks" aria-label="Questions for the owner"></div>
+  </section>
 
-<footer>
-  Authorship is decided by commit metadata and account id only: never by names, README sentences or fork history. Bot commits are counted apart. When GitHub's rate limit stops a scan the result is labelled PARTIAL and says what was not read.
+  <div class="tabs" role="tablist" aria-label="Report sections">
+    <button id="tab-claims" class="tab on" role="tab" aria-selected="true" aria-controls="panel-claims" type="button">Claims</button>
+    <button id="tab-cv" class="tab" role="tab" aria-selected="false" aria-controls="panel-cv" type="button">CV audit</button>
+  </div>
+
+  <div id="panel-claims" role="tabpanel" aria-labelledby="tab-claims" class="layout">
+    <div id="claims-col" class="claims-col"></div>
+    <aside id="cv-side" class="side" aria-labelledby="cv-side-h">
+      <h2 id="cv-side-h">CV bullets to review</h2>
+      <label for="bullets" class="sr">CV or README bullets, one per line</label>
+      <textarea id="bullets" rows="5" placeholder="One bullet per line, for example:&#10;Led a team of 5 developers&#10;Made the API 10x faster" spellcheck="false"></textarea>
+      <button id="audit" type="button" class="primary wide">Audit CV bullets</button>
+      <div id="cv-mini" class="cv-mini-box"></div>
+      <button id="open-full-cv" type="button" class="linklike">Open the full audit &rarr;</button>
+    </aside>
+  </div>
+  <div id="panel-cv" role="tabpanel" aria-labelledby="tab-cv" hidden></div>
+
+  <details id="work" class="work">
+    <summary>Work shown: every request and every decision</summary>
+    <div id="work-body"></div>
+  </details>
+
+  <section id="owner" class="owner" aria-labelledby="owner-h">
+    <h2 id="owner-h">Owner only: draft pull request</h2>
+    <div class="owner-row">
+      <button id="pr-preview" type="button" class="primary" disabled>Open draft pull request</button>
+      <span class="hint">Opens a draft pull request on your own portfolio repo. Nothing changes until you merge it.</span>
+    </div>
+    <p id="pr-reason" class="reason"></p>
+    <details class="token-box">
+      <summary>Sign in with your own GitHub token</summary>
+      <p class="muted">The token stays in this tab&rsquo;s memory (not stored, not in the address), and is sent only to api.github.com. Use a token that can write to your own portfolio repo. The page asks GitHub who the token belongs to; the button unlocks only for that account.</p>
+      <label for="token" class="sr">GitHub token</label>
+      <div class="scan-row">
+        <input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="GitHub token">
+        <button id="check-token" type="button">Check token</button>
+        <button id="forget-token" type="button" hidden>Forget token</button>
+      </div>
+    </details>
+    <div id="pr-out" class="pr-out" aria-live="polite"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p><strong>Portfolio changes require the owner to merge a draft pull request.</strong> Nothing is written to GitHub unless the owner signs in with their own token and presses the draft pull request button; this page never merges.</p>
+  <p class="muted">Authorship is decided by commit metadata and account id only: never by names, README sentences or fork history. Bot commits are counted apart. When GitHub&rsquo;s rate limit stops a scan the result is labelled PARTIAL and says what was not read.</p>
 </footer>
 <script src="app.js"></script>
 </body>

@@ -7,11 +7,12 @@
   "bin": { "proofledger": "dist/cli.js" },
   "engines": { "node": ">=22" },
   "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p web/tsconfig.json",
     "build": "node scripts/build.mjs",
     "build:web": "node scripts/build.mjs --web-only",
     "test": "npm run typecheck && npm run build && node --test \"dist-tests/*.test.js\"",
-    "proofledger": "node dist/cli.js"
+    "proofledger": "node dist/cli.js",
+    "check:web": "node scripts/web_check.mjs --out .tmp/web_check --screens docs/screens"
   },
   "devDependencies": {
     "@types/node": "^22.20.0",

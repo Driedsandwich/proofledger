@@ -15,10 +15,14 @@ if (!webOnly) {
     outfile: join(root, "dist/cli.js"),
     banner: { js: "#!/usr/bin/env node" },
   });
-  const tests = readdirSync(join(root, "tests"))
-    .filter((f) => f.endsWith(".test.ts"))
-    .map((f) => join(root, "tests", f));
-  if (tests.length > 0) await build({ ...common, entryPoints: tests, outdir: join(root, "dist-tests") });
+  // tests/ holds the fixed-case runner and the core tests; web/test/ holds the page's tests (same output folder)
+  const testDirs = ["tests", "web/test"].filter((d) => existsSync(join(root, d)));
+  const tests = testDirs.flatMap((d) =>
+    readdirSync(join(root, d))
+      .filter((f) => f.endsWith(".test.ts"))
+      .map((f) => join(root, d, f)),
+  );
+  if (tests.length > 0) await build({ ...common, entryPoints: Object.fromEntries(tests.map((p) => [p.split("/").pop().replace(/\.ts$/, ""), p])), outdir: join(root, "dist-tests") });
   console.log("build ok: dist/cli.js" + (tests.length ? ` + ${tests.length} test bundle(s)` : ""));
 }
 

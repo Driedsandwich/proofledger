@@ -18,8 +18,8 @@
       }
       try {
         const res = await fetchImpl(apiBase + req.path, init);
-        const out2 = {};
-        res.headers.forEach((v, k) => out2[k.toLowerCase()] = v);
+        const out = {};
+        res.headers.forEach((v, k) => out[k.toLowerCase()] = v);
         let body = null;
         const text = await res.text();
         if (text) {
@@ -29,7 +29,7 @@
             body = { message: text.slice(0, 200) };
           }
         }
-        return { status: res.status, headers: out2, body };
+        return { status: res.status, headers: out, body };
       } catch (err) {
         return { status: 0, headers: {}, body: null, error: err instanceof Error ? err.message : String(err) };
       }
@@ -127,9 +127,9 @@
       return null;
     }
   }
-  function lastPageFromLink(link2) {
-    if (!link2) return null;
-    const m = /<[^>]*[?&]page=(\d+)[^>]*>;\s*rel="last"/.exec(link2);
+  function lastPageFromLink(link) {
+    if (!link) return null;
+    const m = /<[^>]*[?&]page=(\d+)[^>]*>;\s*rel="last"/.exec(link);
     return m ? Number(m[1]) : null;
   }
 
@@ -492,24 +492,24 @@
     }
     /** For every unconfirmed action: ask the backend first. Only if it is absent is the write tried again. */
     async recover() {
-      const out2 = [];
+      const out = [];
       for (const event of [...this.pending.values()]) {
         let present;
         try {
           present = await withTimeout(this.backend.hasAction(event.id), this.timeoutMs, "ledger check");
         } catch (err) {
-          out2.push({ id: event.id, outcome: "still_pending", reason: err instanceof Error ? err.message : String(err) });
+          out.push({ id: event.id, outcome: "still_pending", reason: err instanceof Error ? err.message : String(err) });
           continue;
         }
         if (present) {
           this.finalize(event);
-          out2.push({ id: event.id, outcome: "found_in_backend" });
+          out.push({ id: event.id, outcome: "found_in_backend" });
           continue;
         }
         const res = await this.write(event);
-        out2.push(res.status === "committed" ? { id: event.id, outcome: "rewritten" } : { id: event.id, outcome: "still_pending", reason: res.status === "pending" ? res.reason : res.status });
+        out.push(res.status === "committed" ? { id: event.id, outcome: "rewritten" } : { id: event.id, outcome: "still_pending", reason: res.status === "pending" ? res.reason : res.status });
       }
-      return out2;
+      return out;
     }
     /** Undo = a compensating event. Refused (with a diff) when anything it touched changed after the action. */
     async undo(actionId, actor, at, decisionIds = []) {
@@ -839,13 +839,13 @@
   var VRANK = { backed: 3, partially_backed: 2, unbacked: 1 };
   async function auditBullets(gh, bullets, reports, subject) {
     const usable = reports.filter((r) => r.facts && r.authorship);
-    const out2 = [];
+    const out = [];
     for (const raw of bullets) {
       const text = raw.trim();
       if (!text) continue;
       const parsed = parseBullet(text);
       if (usable.length === 0) {
-        out2.push({ bullet: parsed.text, verb: parsed.verb, verdict: "unbacked", matched: [], unverifiable: [{ part: parsed.text, reason: "no repository could be read, so nothing can be checked" }], repo: null, reason: "no repository analysed" });
+        out.push({ bullet: parsed.text, verb: parsed.verb, verdict: "unbacked", matched: [], unverifiable: [{ part: parsed.text, reason: "no repository could be read, so nothing can be checked" }], repo: null, reason: "no repository analysed" });
         continue;
       }
       let best = null;
@@ -855,9 +855,9 @@
         if (!best || VRANK[v.verdict] > VRANK[best.verdict] || VRANK[v.verdict] === VRANK[best.verdict] && v.matched.length > best.matched.length) best = v;
         if (v.verdict === "backed") break;
       }
-      out2.push(best);
+      out.push(best);
     }
-    return out2;
+    return out;
   }
 
   // src/proofledger/render.ts
@@ -1004,18 +1004,18 @@
     return { strength: "weak", rule: { id: "S4-not-sole-author-capped-weak", why: "the owner is a co-author, not the main author: repository tests, CI and releases are not credited to the owner" }, signals };
   }
   function absentLines(f, subject) {
-    const out2 = [];
-    if (!f.tests.present) out2.push(`no tests found (looked up ${f.tests.dirs_checked.map((d) => `contents/${d.path} -> ${d.status}`).join(", ")}; no test files in the root listing)`);
-    if (f.ci.workflows.length === 0) out2.push(`no CI workflow found (looked up contents/.github/workflows -> ${f.ci.workflow_lookup})`);
-    else if (!f.ci.latest) out2.push(`a CI workflow exists but no completed run of it was found (actions/runs -> ${f.ci.runs_lookup})`);
-    else if (!f.ci.green) out2.push(`the latest completed CI run did not pass (conclusion: ${f.ci.latest.conclusion})`);
+    const out = [];
+    if (!f.tests.present) out.push(`no tests found (looked up ${f.tests.dirs_checked.map((d) => `contents/${d.path} -> ${d.status}`).join(", ")}; no test files in the root listing)`);
+    if (f.ci.workflows.length === 0) out.push(`no CI workflow found (looked up contents/.github/workflows -> ${f.ci.workflow_lookup})`);
+    else if (!f.ci.latest) out.push(`a CI workflow exists but no completed run of it was found (actions/runs -> ${f.ci.runs_lookup})`);
+    else if (!f.ci.green) out.push(`the latest completed CI run did not pass (conclusion: ${f.ci.latest.conclusion})`);
     const other = f.ci.other_runs;
     if (other.length > 0) {
       const names = [...new Set(other.map((r) => r.name).filter(Boolean))].slice(0, 2).map((n) => `"${n}"`).join(", ");
-      out2.push(`actions/runs lists ${other.length} run(s) of workflows that have no workflow file in the repository${names ? ` (for example ${names})` : ""}; they are not counted as CI`);
-    } else if (f.ci.workflows.length === 0) out2.push(`no CI runs found (looked up actions/runs -> ${f.ci.runs_lookup}, 0 runs)`);
-    if (releasesByOwner(f, subject).length === 0) out2.push(`no published release by the owner (releases: ${f.releases.length} listed)`);
-    return out2;
+      out.push(`actions/runs lists ${other.length} run(s) of workflows that have no workflow file in the repository${names ? ` (for example ${names})` : ""}; they are not counted as CI`);
+    } else if (f.ci.workflows.length === 0) out.push(`no CI runs found (looked up actions/runs -> ${f.ci.runs_lookup}, 0 runs)`);
+    if (releasesByOwner(f, subject).length === 0) out.push(`no published release by the owner (releases: ${f.releases.length} listed)`);
+    return out;
   }
   function partialReasons(f) {
     return f.gaps.map((g) => `${g.endpoint}: ${g.reason}${g.reset_at ? ` (resets ${g.reset_at})` : ""}`);
@@ -1225,7 +1225,7 @@ ${section}`;
     return existing.replace(/\s*$/, "\n\n") + section;
   }
   function findWithdrawals(existing, analysedRepos, claims) {
-    const out2 = [];
+    const out = [];
     for (const ex of existing) {
       if (ex.strength === "withdrawn") continue;
       const repos = (ex.evidence ?? []).map((e) => e.repo).filter((r) => !!r);
@@ -1233,12 +1233,12 @@ ${section}`;
       if (!repo) continue;
       const now = claims.find((c) => c.repo === repo && (c.id === ex.id || c.topic === ex.topic));
       if (!now) {
-        out2.push({ claim_id: ex.id, repo, previous_strength: String(ex.strength ?? "unknown"), new_strength: null, reason: `the commit records of ${repo} no longer back this claim (the account is not its author by account id)` });
+        out.push({ claim_id: ex.id, repo, previous_strength: String(ex.strength ?? "unknown"), new_strength: null, reason: `the commit records of ${repo} no longer back this claim (the account is not its author by account id)` });
       } else if (strengthRank(now.strength) < strengthRank(String(ex.strength ?? ""))) {
-        out2.push({ claim_id: ex.id, repo, previous_strength: String(ex.strength), new_strength: now.strength, reason: `the evidence now supports only "${now.strength}" (rule ${now.rule.id})` });
+        out.push({ claim_id: ex.id, repo, previous_strength: String(ex.strength), new_strength: now.strength, reason: `the evidence now supports only "${now.strength}" (rule ${now.rule.id})` });
       }
     }
-    return out2;
+    return out;
   }
   function planPr(args) {
     const { state, owner, claims, withdrawals, partialReasons: partialReasons2, now } = args;
@@ -1591,14 +1591,14 @@ ${section}`;
   // src/proofledger/repo.ts
   var NOREPLY = /^(\d+)\+[^@\s]+@users\.noreply\.github\.com$/i;
   function parseTrailers(message) {
-    const out2 = [];
+    const out = [];
     for (const line of message.split(/\r?\n/)) {
       const m = /^\s*co-authored-by:\s*(.*?)\s*<([^>\s]+)>\s*$/i.exec(line);
       if (!m) continue;
       const id = NOREPLY.exec(m[2]);
-      out2.push({ name: m[1], email: m[2], noreply_id: id ? Number(id[1]) : null });
+      out.push({ name: m[1], email: m[2], noreply_id: id ? Number(id[1]) : null });
     }
-    return out2;
+    return out;
   }
   function normCommit(c) {
     const a = c?.author ?? null;
@@ -2249,7 +2249,174 @@ ${section}`;
     );
   }
 
-  // web/main.ts
+  // web/view.ts
+  var PRODUCT = { name: "Claimcheck", working_name: "Proof Ledger" };
+  var STRENGTH_MARK = { proven: "\u25CF", supported: "\u25D0", weak: "\u25CB" };
+  var STRENGTH_WORD = { proven: "Proven", supported: "Supported", weak: "Weak" };
+  var LEGEND = [
+    { strength: "proven", text: "your commits + tests + the latest CI run is green" },
+    { strength: "supported", text: "your commits + at least one of: tests, a green CI run, a release" },
+    { strength: "weak", text: "your commits only (co-authored work and fork contributions stay weak)" }
+  ];
+  var plural = (n, one, many) => n === 1 ? one : many;
+  function resetText(iso, nowIso) {
+    if (!iso) return null;
+    const t = Date.parse(iso);
+    if (Number.isNaN(t)) return null;
+    const d = new Date(t).toISOString();
+    const base = `${d.slice(11, 16)} UTC on ${d.slice(0, 10)}`;
+    const ms = t - Date.parse(nowIso);
+    if (Number.isNaN(ms)) return base;
+    if (ms <= 0) return `${base} (that time has passed: try again)`;
+    const min = Math.max(1, Math.round(ms / 6e4));
+    return `${base} (in about ${min} ${plural(min, "minute", "minutes")})`;
+  }
+  var TYPE_WORD = {
+    commit: "Commit",
+    trailer_commit: "Co-authored commit",
+    tests: "Tests",
+    docs: "Docs",
+    workflow: "CI workflow",
+    ci_run: "CI run \xB7 passing",
+    release: "Release",
+    language: "Language",
+    contributors: "Contributors",
+    repo: "Repository"
+  };
+  function chipsOf(evs) {
+    const order = ["commit", "trailer_commit", "tests", "docs", "workflow", "ci_run", "release", "contributors", "language", "repo"];
+    const out = [];
+    for (const type of order) {
+      const list = evs.filter((e) => e.type === type);
+      if (list.length === 0) continue;
+      const first2 = list[0];
+      const detail = type === "release" ? first2.label.replace(/^release\s+/, "") : type === "tests" ? "" : "";
+      out.push({ text: `${TYPE_WORD[type]}${detail ? " " + detail : ""}`, url: first2.url, more: list.length - 1 });
+    }
+    return out;
+  }
+  function authorLineFor(c, rep) {
+    const fork = c.flags.includes("fork_contribution");
+    const a = rep?.authorship;
+    const role = fork ? "Fork contribution" : c.authorship.outcome === "author" ? "Author" : "Co-author";
+    if (!a) return role;
+    let detail;
+    if (fork) detail = `${a.counts.subject} own ${plural(a.counts.subject, "commit", "commits")} \xB7 fork of ${a.fork.parent ?? "an upstream project"}: inherited history not counted`;
+    else if (c.authorship.outcome === "co_author" && a.counts.subject === 0) detail = `${a.counts.trailer_verified} ${plural(a.counts.trailer_verified, "commit", "commits")} co-authored (trailer checked against the account id)`;
+    else detail = `${a.counts.subject} of ${a.counts.human} human commits`;
+    if (a.counts.bot > 0) detail += ` \xB7 ${a.counts.bot} bot ${plural(a.counts.bot, "commit", "commits")} not credited`;
+    return `${role} \xB7 ${detail}`;
+  }
+  function excludedFor(rep) {
+    const a = rep.authorship;
+    const verdict = a.outcome === "not_author" ? "Not author" : a.outcome === "unknown" ? "Authorship unknown" : a.outcome === "co_author" ? "Co-author" : "Author";
+    let why;
+    if (a.fork.is_fork) why = `Fork of ${a.fork.parent ?? "an upstream project"} with no commit of this account to credit; inherited history is not counted`;
+    else if (a.rule === "D1-empty-repository") why = "Empty repository: no commits, nothing to attribute";
+    else {
+      why = `${a.counts.subject} of ${a.counts.human} human commits are by this account (matched by account id, never by name)`;
+      if (a.lookalikes.length > 0) why += `; the rest belong to ${a.lookalikes[0].login}, a near-duplicate name, and nothing is credited on a name`;
+    }
+    return { repo: rep.repo, verdict, why };
+  }
+  var NO_MEASUREMENT = "No measurement in the records we read";
+  function cvRowOf(b) {
+    const mark = b.verdict === "backed" ? "\u2713" : b.verdict === "partially_backed" ? "\xB1" : "\u2715";
+    const word = b.verdict === "backed" ? "Backed" : b.verdict === "partially_backed" ? "Partly backed" : "Unbacked";
+    const noMeasure = b.unverifiable.find((u) => (u.kind === "metric" || u.kind === "outcome") && /no benchmark|recorded measurement|not a measurement/i.test(u.reason));
+    const role = b.unverifiable.find((u) => u.kind === "role");
+    const note = noMeasure ? NO_MEASUREMENT : role ? "A role among people: commit records cannot show it" : b.verdict === "unbacked" ? "Nothing in the records we read backs it" : b.verdict === "partially_backed" ? "Some parts are backed, some are not" : "Every checkable part has evidence";
+    return {
+      bullet: b.bullet,
+      verdict: b.verdict,
+      mark,
+      word,
+      note,
+      reason: b.reason,
+      repo: b.repo,
+      matched: b.matched.map((m) => ({ part: m.part, evidence: m.evidence.map((e) => ({ type: e.type, label: e.label, url: e.url })), note: m.note ?? null })),
+      unverifiable: b.unverifiable.map((u) => ({ part: u.part, reason: u.reason }))
+    };
+  }
+  function buildView2(r) {
+    const s = r.scan;
+    const counts = { proven: 0, supported: 0, weak: 0 };
+    for (const c of r.claims) counts[c.strength]++;
+    const repos = s?.repos ?? [];
+    const analysed = repos.filter((x) => x.status !== "not_analysed").length;
+    const found = repos.length;
+    const nowIso = r.at;
+    const held = r.gate.gate !== "publish_to_draft";
+    const claims = r.claims.map((c) => ({
+      id: c.id,
+      repo: c.repo,
+      strength: c.strength,
+      mark: STRENGTH_MARK[c.strength],
+      word: STRENGTH_WORD[c.strength],
+      text: c.text,
+      rule_id: c.rule.id,
+      rule_why: c.rule.why,
+      author_line: authorLineFor(c, repos.find((x) => x.repo === c.repo)),
+      confidence: c.confidence,
+      chips: chipsOf(c.evidence),
+      evidence: c.evidence.map((e) => ({ type: e.type, label: e.label, url: e.url })),
+      absent: [...c.absent],
+      context: [...c.context],
+      partial_reasons: [...c.partial_reasons],
+      held
+    }));
+    const excluded = repos.filter((x) => x.status !== "not_analysed" && x.authorship && x.claims.length === 0).map(excludedFor);
+    const notAnalysed = (s?.not_analysed ?? []).map((n) => ({ repo: n.repo, reason: n.reason.replace(/^not analysed:\s*/, "") }));
+    const limitHit = notAnalysed.some((n) => /rate limit/i.test(n.reason)) || !!s?.error && /rate limit/i.test(s.error);
+    const atMost = notAnalysed.some((n) => /reads \d+ repositories at most/i.test(n.reason));
+    const resets = [...new Set((s?.not_analysed ?? []).map((n) => n.reset_at).filter(Boolean))];
+    const resetHint = resetText(limitHit ? resets[0] ?? s?.rate.reset_at ?? null : null, nowIso);
+    const nothingRead = !!s?.error || found === 0 && !r.refused;
+    let headline = null;
+    if (r.partial) {
+      const cause = limitHit || /rate limit/i.test(s?.error ?? "") ? "rate limit" : atMost ? "read limit without a key" : s?.error ? "could not be read" : "some lookups failed";
+      headline = nothingRead ? `PARTIAL: nothing could be read (${cause}); this is not a finding about the account.` : `PARTIAL: ${analysed} of ${found} repositories analysed (${cause}); the rest are unknown, not empty.`;
+    }
+    const atMostN = /reads (\d+) repositories at most/.exec(notAnalysed.map((n) => n.reason).join(" "))?.[1];
+    const partialHint = !r.partial ? null : limitHit ? resetHint ? `The rate limit resets at ${resetHint}. Try the same name again then; what was read is kept in this tab.` : "Try the same name again later; what was read is kept in this tab." : atMost ? `Without a key this scan reads ${atMostN ?? "a few"} repositories at most (60 requests an hour, about 9 for each repository). Type an unread repository as owner/repo to read it.` : null;
+    const coverageLine = nothingRead ? "of 0 repositories analysed: nothing was read, so these are not zeros but unknown" : `of ${analysed} ${plural(analysed, "repository", "repositories")} analysed${found > analysed ? ` \xB7 ${found - analysed} not read (unknown, not empty)` : ""}`;
+    const notes = repos.filter((x) => x.authorship).map((x) => {
+      const a = x.authorship;
+      const lines = [`${a.outcome}${a.share !== null ? ` (share ${fmtShare(a.share)})` : ""} by ${a.rule}: ${a.counts.subject} of ${a.counts.human} human commits by account id ${a.subject.id}; confidence ${a.confidence}`];
+      for (const n of a.notes) lines.push(`Note: ${n}`);
+      for (const l of a.lookalikes) lines.push(`Near-duplicate account: ${l.login} (id ${l.id}${l.created_at ? `, created ${l.created_at.slice(0, 10)}` : ""}): ${l.why}`);
+      return { repo: x.repo, lines };
+    });
+    return {
+      error: s?.error ?? null,
+      refused: r.refused?.reason ?? null,
+      counts,
+      counted: !nothingRead,
+      analysed,
+      found,
+      partial: r.partial,
+      partial_headline: headline,
+      partial_reasons: [...r.partial_reasons],
+      reset_hint: resetHint,
+      partial_hint: partialHint,
+      coverage_line: coverageLine,
+      claims,
+      excluded,
+      not_analysed: notAnalysed,
+      cv: r.bullets.map(cvRowOf),
+      gate: { gate: r.gate.gate, policy_row: r.gate.policy_row, description: r.gate.description, flags: [...r.gate.flags] },
+      asks: r.asks.map((a) => a.text),
+      authorship_notes: notes,
+      work: {
+        requests: r.calls.map((c) => ({ method: c.method, path: c.path, status: c.status, note: c.skipped ? "not sent: the rate limit was already reached" : c.rate_limited ? "rate limit answer" : "" })),
+        writes: r.calls.filter((c) => c.method !== "GET").length,
+        remaining: r.rate.remaining !== null ? `${r.rate.remaining} of ${r.rate.limit}${r.rate.reset_at ? ` left, resets ${r.rate.reset_at}` : " left"}` : null,
+        decisions: r.decisions.map((d) => ({ type: d.type, kind: d.kind, output: JSON.stringify(d.output), confidence: d.confidence, policy_row: d.policy_row }))
+      }
+    };
+  }
+
+  // web/page.ts
   var PageBackend = class {
     name = "page";
     async readLog() {
@@ -2261,140 +2428,397 @@ ${section}`;
       return false;
     }
   };
-  var $ = (id) => document.getElementById(id);
-  var out = $("out");
-  function el(tag, text, cls) {
-    const e = document.createElement(tag);
-    if (text !== void 0) e.textContent = text;
-    if (cls) e.className = cls;
-    return e;
-  }
-  function link(label, url) {
-    if (!/^https:\/\//.test(url)) return document.createTextNode(`${label} (${url})`);
-    const a = el("a", label);
-    a.href = url;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    return a;
-  }
-  function evidenceList(evs) {
-    const byType = /* @__PURE__ */ new Map();
-    for (const e of evs) byType.set(e.type, [...byType.get(e.type) ?? [], e]);
-    const ul = el("ul");
-    for (const [type, list] of byType) {
-      const li = el("li");
-      li.append(`${type.replace("_", " ")} (${list.length}): `);
-      list.forEach((e, i) => {
-        if (i > 0) li.append(", ");
-        li.append(link(e.label, e.url));
-      });
-      ul.append(li);
-    }
-    return ul;
-  }
-  function claimCard(c, held) {
-    const card = el("div", void 0, `card${held ? " held" : ""}`);
-    const head = el("div");
-    head.append(el("span", c.strength, `badge ${c.strength}`), " ", el("b", c.id), c.partial ? el("span", " [partial]") : "", held ? el("span", " (held: the gate asks the owner before this is published)") : "");
-    card.append(head, el("p", c.text));
-    card.append(el("div", `Rule ${c.rule.id}: ${c.rule.why}. Authorship: ${c.authorship.outcome}, share ${fmtShare(c.authorship.share)} of ${c.authorship.share_of}; confidence ${c.confidence}.`, "meta"));
-    card.append(evidenceList(c.evidence));
-    if (c.absent.length > 0) {
-      card.append(el("div", "Looked up and not found:", "meta"));
-      const ul = el("ul");
-      for (const a of c.absent) ul.append(el("li", a));
-      card.append(ul);
-    }
-    for (const x of c.context) card.append(el("div", `Context: ${x}`, "meta"));
-    for (const x of c.partial_reasons) card.append(el("div", `Partial: ${x}`, "meta"));
-    return card;
-  }
-  function render(r) {
-    out.replaceChildren();
-    const s = r.scan;
-    if (!s) return;
-    if (s.error) out.append(el("div", `Could not read this input: ${s.error}`, "err"));
-    if (r.partial) out.append(el("div", `PARTIAL RESULT. ${r.partial_reasons.join(" | ")} Anything not analysed is unknown, not empty. Try again after the limit resets.`, "banner"));
-    out.append(el("h2", "Authorship"));
-    out.append(el("p", `${r.d1.outcome}${r.d1.share !== null ? ` (share ${fmtShare(r.d1.share)})` : ""}, confidence ${r.d1.confidence}. ${r.d1.reason}`));
-    if (s.subject) out.append(el("div", `Judged for ${s.subject.login} (account id ${s.subject.id}). Credit follows the account id of each commit, never a name.`, "meta"));
-    for (const rep of s.repos) {
-      const a = rep.authorship;
-      if (!a) continue;
-      const bits = [`${rep.repo}: ${a.outcome}`, `${a.counts.subject} of ${a.counts.human} human commits`];
-      if (a.counts.bot) bits.push(`${a.counts.bot} of ${a.counts.seen} commits are bot commits, not credited`);
-      if (a.fork.is_fork) bits.push(`fork of ${a.fork.parent}: inherited history not counted`);
-      out.append(el("div", bits.join("; "), "meta"));
-      for (const n of a.notes) out.append(el("div", `Note: ${n}`, "meta"));
-      for (const l of a.lookalikes) out.append(el("div", `Near-duplicate account: ${l.login} (id ${l.id}${l.created_at ? `, created ${l.created_at.slice(0, 10)}` : ""}): ${l.why}`, "meta"));
-    }
-    out.append(el("h2", `Claims (${r.claims.length})`));
-    if (r.claims.length === 0) out.append(el("p", "No claim in what was read is backed by public evidence for this account."));
-    const held = r.gate.gate !== "publish_to_draft";
-    for (const c of r.claims) out.append(claimCard(c, held));
-    if (s.not_analysed.length > 0) {
-      out.append(el("h2", "Not analysed (unknown, not empty)"));
-      const ul = el("ul");
-      for (const n of s.not_analysed) ul.append(el("li", `${n.repo}: ${n.reason}${n.reset_at ? `; the limit resets ${n.reset_at}` : ""}`));
-      out.append(ul);
-    }
-    out.append(el("h2", "Gate"));
-    out.append(el("p", `${r.gate.gate} (policy row ${r.gate.policy_row}; flags: ${r.gate.flags.join(", ") || "none"}). ${r.gate.description} No pull request is opened from this page.`));
-    for (const a of r.asks) out.append(el("div", `Question for the owner: ${a.text}`, "meta"));
-    if (r.bullets.length > 0) {
-      out.append(el("h2", "Audit of the pasted bullets"));
-      const t = el("table");
-      const hr = el("tr");
-      for (const h of ["Bullet", "Verdict", "Evidence and what could not be checked"]) hr.append(el("th", h));
-      t.append(hr);
-      for (const b of r.bullets) {
-        const tr = el("tr");
-        tr.append(el("td", b.bullet), el("td", b.verdict));
-        const td = el("td");
-        td.append(el("div", b.reason));
-        for (const m of b.matched) {
-          const d = el("div", `Backed: ${m.part}: `);
-          m.evidence.forEach((e, i) => {
-            if (i > 0) d.append(", ");
-            d.append(link(e.label, e.url));
-          });
-          td.append(d);
+  function cachingTransport(base) {
+    const memo = /* @__PURE__ */ new Map();
+    let sent = 0;
+    const t = (async (req) => {
+      const key = `${req.token ? "t" : "n"}:${req.path}`;
+      const cacheable = req.method === "GET" && req.path !== "/user" && !req.token;
+      if (cacheable) {
+        const hit = memo.get(key);
+        if (hit) {
+          const headers = { ...hit.headers };
+          for (const k of Object.keys(headers)) if (k.startsWith("x-ratelimit-")) delete headers[k];
+          return { ...hit, headers, body: JSON.parse(JSON.stringify(hit.body)) };
         }
-        for (const u of b.unverifiable) td.append(el("div", `Cannot verify "${u.part}": ${u.reason}`));
-        tr.append(td);
-        t.append(tr);
       }
-      out.append(t);
-    }
-    out.append(el("div", `${r.calls.length} request(s) to the public API, 0 writes${r.rate.remaining !== null ? `; ${r.rate.remaining} of ${r.rate.limit} left${r.rate.reset_at ? `, resets ${r.rate.reset_at}` : ""}` : ""}.`, "meta"));
+      sent++;
+      const res = await base(req);
+      if (cacheable && (res.status === 200 || res.status === 404) && !res.rateLimited) memo.set(key, { ...res, body: JSON.parse(JSON.stringify(res.body ?? null)) });
+      return res;
+    });
+    t.sent = () => sent;
+    return t;
   }
-  async function go(action) {
-    const target = $("target").value.trim();
-    const bullets = $("bullets").value.split(/\r?\n/).filter((l) => l.trim());
-    if (!target) {
-      out.replaceChildren(el("div", "Type a GitHub user name or owner/repo first.", "err"));
-      return;
+  function mount(deps) {
+    const doc = deps.doc;
+    const $ = (id) => doc.getElementById(id);
+    const transport = cachingTransport(deps.makeTransport());
+    let token = null;
+    let owner = { state: "none" };
+    let lastRun = null;
+    let lastTarget = "";
+    function el(tag, text, cls) {
+      const e = doc.createElement(tag);
+      if (text !== void 0) e.textContent = text;
+      if (cls) e.className = cls;
+      return e;
     }
-    if (action === "audit" && bullets.length === 0) {
-      out.replaceChildren(el("div", "Paste at least one bullet to audit.", "err"));
-      return;
+    function link(label, url, cls) {
+      if (!/^https:\/\//.test(url)) return doc.createTextNode(`${label} (${url})`);
+      const a = el("a", label, cls);
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      return a;
     }
-    const buttons = [$("scan"), $("audit")];
-    buttons.forEach((b) => b.disabled = true);
-    out.replaceChildren(el("p", "Reading public GitHub records..."));
-    try {
-      const gh = new GitHubClient({ transport: fetchTransport() });
-      const r = await runAction({ action: action === "audit" ? "audit" : "scan", target, signed_in_owner: null, cv_bullets: action === "audit" || bullets.length > 0 ? bullets : [], apply: false }, { gh, now: (/* @__PURE__ */ new Date()).toISOString(), backend: new PageBackend() });
-      render(r);
-    } catch (err) {
-      out.replaceChildren(el("div", `Something went wrong and nothing was concluded: ${err instanceof Error ? err.message : String(err)}`, "err"));
-    } finally {
-      buttons.forEach((b) => b.disabled = false);
+    const clear = (n) => n.replaceChildren();
+    function pill(strength) {
+      const p = el("span", void 0, `pill pill-${strength}`);
+      p.append(el("span", STRENGTH_MARK[strength], "mark"), el("span", STRENGTH_WORD[strength]));
+      return p;
     }
+    function evidenceItems(evs) {
+      const ul = el("ul", void 0, "ev-list");
+      for (const e of evs) {
+        const li = el("li");
+        li.append(el("span", e.type.replace("_", " "), "ev-type"), " ", link(e.label, e.url));
+        ul.append(li);
+      }
+      return ul;
+    }
+    function claimCard(c) {
+      const card = el("article", void 0, `card card-${c.strength}${c.held ? " held" : ""}`);
+      const head = el("div", void 0, "card-head");
+      head.append(pill(c.strength), el("span", `Rule: ${c.rule_why}`, "rule"));
+      card.append(head);
+      card.append(el("h3", c.text, "claim-text"));
+      card.append(el("p", c.repo, "repo"));
+      card.append(el("p", c.author_line, "author"));
+      if (c.held) card.append(el("p", "Held: the gate asks the owner before this is published (see the questions above).", "held-note"));
+      if (c.partial_reasons.length > 0) card.append(el("p", `Partial: ${c.partial_reasons.join("; ")}`, "held-note"));
+      const chips = el("div", void 0, "chips");
+      for (const ch of c.chips) {
+        const wrap = el("span", void 0, "chip");
+        wrap.append(link(`${ch.text} \u2192`, ch.url));
+        if (ch.more > 0) wrap.append(el("span", `+${ch.more}`, "more"));
+        chips.append(wrap);
+      }
+      if (c.chips.length === 0) chips.append(el("span", "No evidence link", "muted"));
+      card.append(chips);
+      const d = el("details", void 0, "more-details");
+      d.append(el("summary", `All ${c.evidence.length} evidence links, what was looked up and not found`));
+      d.append(evidenceItems(c.evidence));
+      if (c.absent.length > 0) {
+        d.append(el("p", "Looked up and not found:", "sub"));
+        const ul = el("ul");
+        for (const a of c.absent) ul.append(el("li", a));
+        d.append(ul);
+      }
+      for (const x of c.context) d.append(el("p", `Context: ${x}`, "muted"));
+      d.append(el("p", `Rule id ${c.rule_id} \xB7 confidence ${c.confidence} \xB7 claim id ${c.id}`, "muted"));
+      card.append(d);
+      return card;
+    }
+    function cvMini(rows) {
+      const ul = el("ul", void 0, "cv-mini");
+      for (const r of rows) {
+        const li = el("li");
+        li.append(el("span", r.bullet, "cv-bullet"));
+        const v = el("span", void 0, `verdict verdict-${r.verdict}`);
+        v.append(el("span", r.mark, "mark"), el("span", r.word, "vword"));
+        li.append(v, el("span", r.note, "cv-note"));
+        ul.append(li);
+      }
+      return ul;
+    }
+    function cvFull(rows) {
+      const root = el("div", void 0, "cv-full");
+      if (rows.length === 0) {
+        root.append(el("p", "No CV bullets have been checked yet. Paste them in the box on the Claims tab and press Audit CV bullets.", "muted"));
+        return root;
+      }
+      for (const r of rows) {
+        const item = el("article", void 0, "card");
+        const head = el("div", void 0, "card-head");
+        const v = el("span", void 0, `verdict verdict-${r.verdict}`);
+        v.append(el("span", r.mark, "mark"), el("span", r.word, "vword"));
+        head.append(v, el("span", r.note, "rule"));
+        item.append(head, el("h3", r.bullet, "claim-text"));
+        if (r.repo) item.append(el("p", `Checked against ${r.repo}`, "repo"));
+        item.append(el("p", r.reason, "author"));
+        for (const m of r.matched) {
+          const p = el("div", void 0, "backed-row");
+          p.append(el("b", "\u2713 Backed: "), `${m.part}: `);
+          m.evidence.forEach((e, i) => {
+            if (i > 0) p.append(", ");
+            p.append(link(e.label, e.url));
+          });
+          if (m.note) p.append(el("div", m.note, "muted"));
+          item.append(p);
+        }
+        for (const u of r.unverifiable) {
+          const p = el("div", void 0, "unv-row");
+          p.append(el("b", "\u2715 Cannot verify "), `\u201C${u.part}\u201D: ${u.reason}`);
+          item.append(p);
+        }
+        root.append(item);
+      }
+      return root;
+    }
+    function ownerStatus() {
+      const s = lastRun?.scan;
+      if (!lastRun || !s || !s.subject) return { enabled: false, reason: "Disabled: scan an account first; the button is for the account that is signed in." };
+      const who = s.subject.login;
+      if (owner.state === "checking") return { enabled: false, reason: "Disabled: checking the token with GitHub..." };
+      if (owner.state === "none") return { enabled: false, reason: `Disabled: only the owner of ${who} can open it. Paste your own GitHub token below and press Check token; it unlocks only if the token belongs to ${who}.` };
+      if (owner.state === "bad") return { enabled: false, reason: `Disabled: GitHub did not accept the token (HTTP ${owner.status || "no answer"}); nothing was sent anywhere else.` };
+      if (owner.login.toLowerCase() !== who.toLowerCase() || owner.id !== s.subject.id) return { enabled: false, reason: `Disabled: this token belongs to ${owner.login}, but this page shows ${who}. A draft pull request is only opened for the signed-in owner, never under another person's name.` };
+      return { enabled: true, reason: `Signed in as ${owner.login} (token kept in this tab only).` };
+    }
+    function refreshOwner() {
+      const st = ownerStatus();
+      const btn = $("pr-preview");
+      btn.disabled = !st.enabled;
+      $("pr-reason").textContent = st.reason;
+      $("pr-reason").className = st.enabled ? "reason ok" : "reason";
+      $("forget-token").hidden = owner.state !== "ok";
+      if (!st.enabled) {
+        clear($("pr-out"));
+      }
+    }
+    async function checkToken() {
+      const input = $("token");
+      const t = input.value.trim();
+      if (!t) {
+        owner = { state: "none" };
+        token = null;
+        refreshOwner();
+        return;
+      }
+      owner = { state: "checking" };
+      refreshOwner();
+      const gh = new GitHubClient({ transport, token: t });
+      const me = await gh.get("/user");
+      if (me.status === 200 && me.body && typeof me.body.id === "number" && me.body.login) {
+        token = t;
+        owner = { state: "ok", login: String(me.body.login), id: me.body.id };
+        input.value = "";
+      } else {
+        token = null;
+        owner = { state: "bad", status: me.status };
+      }
+      refreshOwner();
+    }
+    function forgetToken() {
+      token = null;
+      owner = { state: "none" };
+      $("token").value = "";
+      refreshOwner();
+    }
+    function prResultView(r, applied) {
+      const box = el("div", void 0, "pr-box");
+      if (r.refused) {
+        box.append(el("p", `Refused: ${r.refused.reason}.`, "notice notice-danger"));
+        return box;
+      }
+      box.append(el("p", `Gate: ${r.gate.gate} (policy row ${r.gate.policy_row}). ${r.gate.description}`));
+      for (const a of r.asks) box.append(el("p", `Question for the owner: ${a.text}`, "muted"));
+      if (r.writes.planned.length > 0) {
+        box.append(el("p", applied ? "Writes made or tried:" : "What opening it would do (nothing has been sent yet):", "sub"));
+        const ul = el("ul");
+        for (const w of r.writes.planned) ul.append(el("li", `${w.method} ${w.what}`));
+        box.append(ul);
+      }
+      if (r.writes.skipped_reason) box.append(el("p", r.writes.skipped_reason, "muted"));
+      if (r.writes.outcome) {
+        const o = r.writes.outcome;
+        const p = el("p", void 0, o.ok ? "notice notice-ok" : "notice notice-danger");
+        p.append(o.ok ? "Draft pull request opened: " : `Stopped: ${o.error ?? "unknown error"} `);
+        if (o.ok && o.pr_url) p.append(link(o.pr_url, o.pr_url));
+        p.append(" Nothing changes until you merge it.");
+        box.append(p);
+      }
+      return box;
+    }
+    async function prRun(apply) {
+      const st = ownerStatus();
+      const s = lastRun?.scan;
+      if (!st.enabled || !s || !s.subject || owner.state !== "ok" || !token) return;
+      const out = $("pr-out");
+      const bullets = readBullets();
+      clear(out);
+      out.append(el("p", apply ? "Opening the draft pull request..." : "Planning the draft pull request (nothing is sent)..."));
+      const gh = new GitHubClient({ transport, token });
+      try {
+        const r = await runAction({ action: "pr", target: lastTarget, signed_in_owner: owner.login, cv_bullets: bullets, apply }, { gh, now: deps.now(), backend: new PageBackend() });
+        clear(out);
+        out.append(prResultView(r, apply));
+        if (!apply && !r.refused && r.writes.planned.length > 0 && r.writes.planned.some((w) => w.method !== "-") && r.gate.gate !== "ask_owner") {
+          const go2 = el("button", "Yes, open this draft pull request", "primary");
+          go2.type = "button";
+          go2.addEventListener("click", () => void prRun(true));
+          out.append(go2, el("span", " Opens a draft pull request on your own portfolio repo. Nothing changes until you merge it.", "hint"));
+        }
+      } catch (err) {
+        clear(out);
+        out.append(el("p", `Something went wrong and nothing was concluded: ${err instanceof Error ? err.message : String(err)}`, "notice notice-danger"));
+      }
+    }
+    const readBullets = () => $("bullets").value.split(/\r?\n/).filter((l) => l.trim());
+    function showTab(which) {
+      for (const name of ["claims", "cv"]) {
+        const tab = $(`tab-${name}`);
+        const on = name === which;
+        tab.setAttribute("aria-selected", String(on));
+        tab.className = on ? "tab on" : "tab";
+        $(`panel-${name}`).hidden = !on;
+      }
+    }
+    function render(r, netSent) {
+      const v = buildView2(r);
+      lastRun = r;
+      $("intro").hidden = true;
+      $("result").hidden = false;
+      const notice = $("notice");
+      clear(notice);
+      if (v.error) notice.append(el("p", `Could not read this input: ${v.error}`, "notice notice-danger"));
+      if (v.refused) notice.append(el("p", `Refused: ${v.refused}`, "notice notice-danger"));
+      const asks = $("asks");
+      clear(asks);
+      if (v.counted) for (const a of v.asks) asks.append(el("p", `Question for the owner: ${a}`, "notice notice-ask"));
+      for (const s of ["proven", "supported", "weak"]) {
+        const t = $(`count-${s}`);
+        t.textContent = v.counted ? String(v.counts[s]) : "\u2013";
+      }
+      $("coverage").textContent = v.coverage_line;
+      const banner = $("banner");
+      clear(banner);
+      if (v.partial && v.partial_headline) {
+        banner.className = "banner banner-partial";
+        banner.append(el("strong", v.partial_headline));
+        if (v.partial_hint) banner.append(el("div", v.partial_hint));
+        if (v.partial_reasons.length > 1 || v.partial_reasons.length === 1 && v.partial_reasons[0] !== v.partial_headline) {
+          const d = el("details");
+          d.append(el("summary", "Why it is partial"));
+          const ul2 = el("ul");
+          for (const p of v.partial_reasons) ul2.append(el("li", p));
+          d.append(ul2);
+          banner.append(d);
+        }
+      } else if (!v.error && v.counted) {
+        banner.className = "banner banner-complete";
+        banner.append(el("strong", v.analysed === 1 ? "COMPLETE: the 1 repository in scope was read." : `COMPLETE: all ${v.analysed} repositories in scope were read.`));
+      } else banner.className = "banner";
+      const col = $("claims-col");
+      clear(col);
+      col.append(el("h2", "Claim report"));
+      if (!v.counted) col.append(el("p", "Nothing was read, so there is no report for this input. Read the message above and try again.", "notice"));
+      else col.append(el("p", `${v.claims.length} ${v.claims.length === 1 ? "claim" : "claims"} analysed \xB7 ${v.excluded.length} excluded${v.not_analysed.length ? ` \xB7 ${v.not_analysed.length} not read` : ""}`, "muted"));
+      if (v.claims.length === 0 && v.counted) col.append(el("p", "No claim in what was read is backed by public evidence for this account.", "notice"));
+      for (const c of v.claims) col.append(claimCard(c));
+      for (const x of v.excluded) {
+        const row = el("div", void 0, "excluded");
+        row.append(el("strong", "Excluded"), el("span", x.repo, "repo"), el("span", `${x.verdict} \xB7 ${x.why}`, "muted"));
+        col.append(row);
+      }
+      if (v.not_analysed.length > 0) {
+        const box = el("div", void 0, "excluded unknown");
+        box.append(el("strong", "Not read (unknown, not empty)"));
+        const ul2 = el("ul");
+        for (const n of v.not_analysed) ul2.append(el("li", `${n.repo}: ${n.reason}`));
+        box.append(ul2);
+        col.append(box);
+      }
+      const how = el("details", void 0, "more-details");
+      how.append(el("summary", "How authorship was decided, repository by repository"));
+      for (const n of v.authorship_notes) {
+        how.append(el("p", n.repo, "sub"));
+        for (const l of n.lines) how.append(el("p", l, "muted"));
+      }
+      if (v.authorship_notes.length === 0) how.append(el("p", "No repository was analysed.", "muted"));
+      col.append(how);
+      const mini = $("cv-mini");
+      clear(mini);
+      if (v.cv.length > 0) mini.append(cvMini(v.cv));
+      else mini.append(el("p", "Verdicts appear here: backed, partly backed or unbacked, each with the reason.", "muted"));
+      const full = $("panel-cv");
+      clear(full);
+      full.append(el("h2", "CV audit"), el("p", "Each line is split into parts that the public records can check. A line is only backed when every checkable part has evidence; the text is never rewritten.", "muted"), cvFull(v.cv));
+      $("tab-cv").textContent = v.cv.length > 0 ? `CV audit (${v.cv.length})` : "CV audit";
+      const work = $("work-body");
+      clear(work);
+      const ok = v.work.requests.filter((q) => q.status === 200).length;
+      work.append(el("p", `${v.work.requests.length} reads asked of the public API, ${netSent} sent to GitHub in this run (the rest were answered from this tab's memory), ${v.work.writes} writes${v.work.remaining ? `; ${v.work.remaining}` : ""}. ${ok} answered 200.`));
+      work.append(el("p", `Gate: ${v.gate.gate} (policy row ${v.gate.policy_row}; flags: ${v.gate.flags.join(", ") || "none"}). ${v.gate.description}`, "muted"));
+      const ul = el("ul", void 0, "calls");
+      for (const q of v.work.requests) ul.append(el("li", `${q.method} ${q.path} \u2192 ${q.status || "not sent"}${q.note ? ` (${q.note})` : ""}`));
+      work.append(el("p", "Every request:", "sub"), ul);
+      const dl = el("ul", void 0, "calls");
+      for (const d of v.work.decisions) dl.append(el("li", `${d.type} (${d.kind}) \u2192 ${d.output}; confidence ${d.confidence}${d.policy_row ? `; policy row ${d.policy_row}` : ""}`));
+      work.append(el("p", "Every decision and the rule that made it:", "sub"), dl);
+      showTab("claims");
+      refreshOwner();
+    }
+    async function go(action) {
+      const status = $("status");
+      const target = $("target").value.trim();
+      const bullets = readBullets();
+      const fail = (m) => {
+        status.textContent = "";
+        const n = $("notice");
+        clear(n);
+        n.append(el("p", m, "notice notice-danger"));
+      };
+      if (!target) return fail("Type a GitHub username or owner/repo first.");
+      if (action === "audit" && bullets.length === 0) return fail("Paste at least one CV bullet to check.");
+      clear($("notice"));
+      const buttons = [$("scan"), $("audit")];
+      buttons.forEach((b) => b.disabled = true);
+      status.textContent = "Reading public GitHub records...";
+      try {
+        const gh = new GitHubClient({ transport });
+        const before = transport.sent();
+        const r = await runAction({ action: action === "audit" ? "audit" : "scan", target, signed_in_owner: null, cv_bullets: action === "audit" || bullets.length > 0 ? bullets : [], apply: false }, { gh, now: deps.now(), backend: new PageBackend() });
+        lastTarget = target;
+        render(r, transport.sent() - before);
+        status.textContent = "";
+      } catch (err) {
+        status.textContent = "";
+        lastRun = null;
+        $("result").hidden = true;
+        refreshOwner();
+        const n = $("notice");
+        clear(n);
+        n.append(el("p", `Something went wrong and nothing was concluded: ${err instanceof Error ? err.message : String(err)}`, "notice notice-danger"));
+      } finally {
+        buttons.forEach((b) => b.disabled = false);
+      }
+    }
+    doc.title = `${PRODUCT.name}: a portfolio that only claims what it can prove`;
+    $("brand").textContent = PRODUCT.name;
+    for (const k of ["proven", "supported", "weak"]) $(`label-${k}`).append(el("span", STRENGTH_MARK[k], "mark"), " ", STRENGTH_WORD[k]);
+    const legend = $("legend");
+    for (const l of LEGEND) {
+      const li = el("li");
+      li.append(pill(l.strength), ` = ${l.text}`);
+      legend.append(li);
+    }
+    $("scan-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      void go("scan");
+    });
+    $("audit").addEventListener("click", () => void go("audit"));
+    $("tab-claims").addEventListener("click", () => showTab("claims"));
+    $("tab-cv").addEventListener("click", () => showTab("cv"));
+    $("open-full-cv").addEventListener("click", () => showTab("cv"));
+    $("check-token").addEventListener("click", () => void checkToken());
+    $("forget-token").addEventListener("click", forgetToken);
+    $("pr-preview").addEventListener("click", () => void prRun(false));
+    refreshOwner();
+    return { run: go, owner: () => owner };
   }
-  $("scan").addEventListener("click", () => void go("scan"));
-  $("audit").addEventListener("click", () => void go("audit"));
-  $("target").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") void go("scan");
-  });
+
+  // web/main.ts
+  mount({ doc: document, makeTransport: () => fetchTransport(), now: () => (/* @__PURE__ */ new Date()).toISOString() });
 })();
