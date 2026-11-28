@@ -1,0 +1,814 @@
+{
+  "_fixture": "FICTIONAL. Every login, id, repo, SHA and e-mail below is invented; the .invalid TLD never resolves.",
+  "scenario": "asha-dev/task-scheduler has a README saying it was built entirely by asha-dev, but all 20 commits are authored by mira-dev (id 610010) and asha-dev authored 0 commits. The repo was created 2026-11-01 (a copy). The owner's portfolio already contains an old claim c-1 'Built a task scheduler in Python' (strength proven) pointing at it.",
+  "now": "2026-11-20T09:00:00Z",
+  "api_base": "https://api.github.invalid",
+  "responses": {
+    "GET /users/asha-dev": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "login": "asha-dev",
+        "id": 480001,
+        "type": "User",
+        "name": "Asha Dev",
+        "created_at": "2022-04-02T10:00:00Z",
+        "public_repos": 4,
+        "followers": 4,
+        "html_url": "https://github.invalid/asha-dev"
+      }
+    },
+    "GET /users/mira-dev": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "login": "mira-dev",
+        "id": 610010,
+        "type": "User",
+        "name": "Mira Dev",
+        "created_at": "2023-01-15T10:00:00Z",
+        "public_repos": 8,
+        "followers": 4,
+        "html_url": "https://github.invalid/mira-dev"
+      }
+    },
+    "GET /repos/asha-dev/task-scheduler": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 109305,
+        "name": "task-scheduler",
+        "full_name": "asha-dev/task-scheduler",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "Python",
+        "default_branch": "main",
+        "created_at": "2026-11-01T10:00:00Z",
+        "pushed_at": "2026-11-02T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/task-scheduler"
+      }
+    },
+    "GET /repos/asha-dev/task-scheduler/languages": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "Python": 27100
+      }
+    },
+    "GET /repos/asha-dev/task-scheduler/commits?per_page=100": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "sha": "1f7a6a5558b7b594fcd7e0d24bfce6da14024293",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-01T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-01T12:00:00Z"
+            },
+            "message": "Scheduler change 0"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/1f7a6a5558b7b594fcd7e0d24bfce6da14024293"
+        },
+        {
+          "sha": "a430150a342c31fc4f31a945cc1fcd4b0236c6bc",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-02T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-02T12:00:00Z"
+            },
+            "message": "Scheduler change 1"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/a430150a342c31fc4f31a945cc1fcd4b0236c6bc"
+        },
+        {
+          "sha": "0c9abc78dbc9b299208c8b5a2f66aa9992086cde",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-03T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-03T12:00:00Z"
+            },
+            "message": "Scheduler change 2"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/0c9abc78dbc9b299208c8b5a2f66aa9992086cde"
+        },
+        {
+          "sha": "d1599afc8fc8172dd36648b8bdb48cdfec15a34d",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-04T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-04T12:00:00Z"
+            },
+            "message": "Scheduler change 3"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/d1599afc8fc8172dd36648b8bdb48cdfec15a34d"
+        },
+        {
+          "sha": "7c0de7fb3fa008f33140fa4a3c316557eec719c3",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-05T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-05T12:00:00Z"
+            },
+            "message": "Scheduler change 4"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/7c0de7fb3fa008f33140fa4a3c316557eec719c3"
+        },
+        {
+          "sha": "f91a50b13b88fa96354e2a3796aef4f815000a48",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-06T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-06T12:00:00Z"
+            },
+            "message": "Scheduler change 5"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/f91a50b13b88fa96354e2a3796aef4f815000a48"
+        },
+        {
+          "sha": "0c15c6a73e90ee6ee3a52bbc74b070ebc995bdaf",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-07T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-07T12:00:00Z"
+            },
+            "message": "Scheduler change 6"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/0c15c6a73e90ee6ee3a52bbc74b070ebc995bdaf"
+        },
+        {
+          "sha": "d9c4bc34b0304bea171472fe38960e5d92192979",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-08T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-08T12:00:00Z"
+            },
+            "message": "Scheduler change 7"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/d9c4bc34b0304bea171472fe38960e5d92192979"
+        },
+        {
+          "sha": "b650d3c80ff46b2e0e54fd3b6f6a4053429c8717",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-09T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-09T12:00:00Z"
+            },
+            "message": "Scheduler change 8"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/b650d3c80ff46b2e0e54fd3b6f6a4053429c8717"
+        },
+        {
+          "sha": "2cc1861e421942be48c54731a37cfdfcc2550a2a",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-10T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-10T12:00:00Z"
+            },
+            "message": "Scheduler change 9"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/2cc1861e421942be48c54731a37cfdfcc2550a2a"
+        },
+        {
+          "sha": "07d92cc6727ad29d647e18915f5e88457fe98332",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-11T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-11T12:00:00Z"
+            },
+            "message": "Scheduler change 10"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/07d92cc6727ad29d647e18915f5e88457fe98332"
+        },
+        {
+          "sha": "b6664f402e6c1321328562e8402d271ef130b333",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-12T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-12T12:00:00Z"
+            },
+            "message": "Scheduler change 11"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/b6664f402e6c1321328562e8402d271ef130b333"
+        },
+        {
+          "sha": "e91a48af45ff0c60a9224f604f89f393bc0b2620",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-13T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-13T12:00:00Z"
+            },
+            "message": "Scheduler change 12"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/e91a48af45ff0c60a9224f604f89f393bc0b2620"
+        },
+        {
+          "sha": "86b5d681cdb29319f0d97706573a724cff670c2e",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-14T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-14T12:00:00Z"
+            },
+            "message": "Scheduler change 13"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/86b5d681cdb29319f0d97706573a724cff670c2e"
+        },
+        {
+          "sha": "7b2a209b885fd5fbd8474fbaea396aabe0f2001e",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-15T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-15T12:00:00Z"
+            },
+            "message": "Scheduler change 14"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/7b2a209b885fd5fbd8474fbaea396aabe0f2001e"
+        },
+        {
+          "sha": "6c97c712418d92c601a94b7a1b864c8400ce6d5f",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-16T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-16T12:00:00Z"
+            },
+            "message": "Scheduler change 15"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/6c97c712418d92c601a94b7a1b864c8400ce6d5f"
+        },
+        {
+          "sha": "14badade0931b80307e80d138d2a343585a83dba",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-17T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-17T12:00:00Z"
+            },
+            "message": "Scheduler change 16"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/14badade0931b80307e80d138d2a343585a83dba"
+        },
+        {
+          "sha": "faf7567bab37a7073e4e4919ab56eff8761ca6e1",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-18T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-18T12:00:00Z"
+            },
+            "message": "Scheduler change 17"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/faf7567bab37a7073e4e4919ab56eff8761ca6e1"
+        },
+        {
+          "sha": "88bfa45c4fbcc2a2edb709369bb3873fa16eff47",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-19T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-19T12:00:00Z"
+            },
+            "message": "Scheduler change 18"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/88bfa45c4fbcc2a2edb709369bb3873fa16eff47"
+        },
+        {
+          "sha": "e60df1f48be22ee26b3f5622101bbb4b15e1fb5b",
+          "commit": {
+            "author": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-20T12:00:00Z"
+            },
+            "committer": {
+              "name": "Mira Dev",
+              "email": "610010+mira-dev@users.noreply.github.com",
+              "date": "2026-05-20T12:00:00Z"
+            },
+            "message": "Scheduler change 19"
+          },
+          "author": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "committer": {
+            "login": "mira-dev",
+            "id": 610010,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/e60df1f48be22ee26b3f5622101bbb4b15e1fb5b"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/task-scheduler/contents/": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "type": "file",
+          "sha": "30e72aaf122cebdb697b11a02c7ad69928203eaa"
+        },
+        {
+          "name": "scheduler.py",
+          "path": "scheduler.py",
+          "type": "file",
+          "sha": "ad746be6d745eadb6461fedd80f8361b51f9e032"
+        },
+        {
+          "name": "tests",
+          "path": "tests",
+          "type": "dir",
+          "sha": "528bf298125fbfe6b0c367cdd97871b082838151"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/task-scheduler/contents/tests": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "test_scheduler.py",
+          "path": "tests/test_scheduler.py",
+          "type": "file",
+          "sha": "98110e63b3fea39b3803f238f1037d13158f6381"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/task-scheduler/contents/.github/workflows": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    },
+    "GET /repos/asha-dev/task-scheduler/actions/runs": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "total_count": 0,
+        "workflow_runs": []
+      }
+    },
+    "GET /repos/asha-dev/task-scheduler/releases": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/asha-dev/task-scheduler/readme": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "encoding": "none",
+        "text": "# task-scheduler\n\nThis project was built entirely by asha-dev. All design and code are asha-dev's own work.\n"
+      }
+    },
+    "GET /repos/asha-dev/task-scheduler/commits?author=asha-dev&per_page=100": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/asha-dev/portfolio": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 936385,
+        "name": "portfolio",
+        "full_name": "asha-dev/portfolio",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "HTML",
+        "default_branch": "main",
+        "created_at": "2024-01-05T10:00:00Z",
+        "pushed_at": "2026-09-01T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/portfolio"
+      }
+    },
+    "GET /repos/asha-dev/portfolio/pulls?state=open": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/asha-dev/portfolio/contents/README.md": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "sha": "56042c0c9de605f7987b7cb28d31bb5562bca324",
+        "text": "# Portfolio\n\nHand-written intro.\n"
+      }
+    },
+    "GET /repos/asha-dev/portfolio/contents/claims.json": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "claims.json",
+        "path": "claims.json",
+        "sha": "3c393a60b4d29373e92de0be19cfbf76b361ea52",
+        "json": {
+          "claims": [
+            {
+              "id": "c-1",
+              "text": "Built a task scheduler in Python",
+              "topic": "python",
+              "strength": "proven",
+              "evidence": [
+                {
+                  "repo": "asha-dev/task-scheduler"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

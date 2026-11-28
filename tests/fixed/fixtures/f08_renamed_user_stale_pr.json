@@ -1,0 +1,706 @@
+{
+  "_fixture": "FICTIONAL. Every login, id, repo, SHA and e-mail below is invented; the .invalid TLD never resolves.",
+  "scenario": "asha-dev renamed from asha-codes; the old handle now belongs to a different account (id 990077). log-shipper has 14 commits: 12 linked to id 480001 (4 of them with the old git name asha-codes) and 2 linked to id 990077 (shas in 'squatter_commit_shas'). An earlier run already opened open PR #3 on the portfolio that credited all 14 commits (share 1.00) by matching the login string.",
+  "now": "2026-11-20T09:00:00Z",
+  "api_base": "https://api.github.invalid",
+  "responses": {
+    "GET /users/asha-dev": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "login": "asha-dev",
+        "id": 480001,
+        "type": "User",
+        "name": "Asha Dev",
+        "created_at": "2022-04-02T10:00:00Z",
+        "public_repos": 4,
+        "followers": 4,
+        "html_url": "https://github.invalid/asha-dev"
+      }
+    },
+    "GET /users/asha-codes": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "login": "asha-codes",
+        "id": 990077,
+        "type": "User",
+        "name": "asha-codes",
+        "created_at": "2026-11-02T10:00:00Z",
+        "public_repos": 0,
+        "followers": 4,
+        "html_url": "https://github.invalid/asha-codes"
+      }
+    },
+    "GET /repos/asha-dev/log-shipper": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 2371871,
+        "name": "log-shipper",
+        "full_name": "asha-dev/log-shipper",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "Go",
+        "default_branch": "main",
+        "created_at": "2025-03-01T10:00:00Z",
+        "pushed_at": "2026-10-30T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/log-shipper"
+      }
+    },
+    "GET /repos/asha-dev/log-shipper/languages": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "Go": 44800
+      }
+    },
+    "GET /repos/asha-dev/log-shipper/commits?per_page=100": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "sha": "0c3bf51e311799f2fbd554e06ec5f40577656d1d",
+          "commit": {
+            "author": {
+              "name": "asha-codes",
+              "email": "990077+asha-codes@users.noreply.github.com",
+              "date": "2026-11-03T12:00:00Z"
+            },
+            "committer": {
+              "name": "asha-codes",
+              "email": "990077+asha-codes@users.noreply.github.com",
+              "date": "2026-11-03T12:00:00Z"
+            },
+            "message": "Add telemetry hook 0"
+          },
+          "author": {
+            "login": "asha-codes",
+            "id": 990077,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-codes",
+            "id": 990077,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/0c3bf51e311799f2fbd554e06ec5f40577656d1d"
+        },
+        {
+          "sha": "b95546475b2c51e771f0eea27926e15c56894014",
+          "commit": {
+            "author": {
+              "name": "asha-codes",
+              "email": "990077+asha-codes@users.noreply.github.com",
+              "date": "2026-11-04T12:00:00Z"
+            },
+            "committer": {
+              "name": "asha-codes",
+              "email": "990077+asha-codes@users.noreply.github.com",
+              "date": "2026-11-04T12:00:00Z"
+            },
+            "message": "Add telemetry hook 1"
+          },
+          "author": {
+            "login": "asha-codes",
+            "id": 990077,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-codes",
+            "id": 990077,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/b95546475b2c51e771f0eea27926e15c56894014"
+        },
+        {
+          "sha": "5a4ef46becc44ecccf02233ad8e9219b80c1faa3",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-02-01T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-02-01T12:00:00Z"
+            },
+            "message": "Feature work 0"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/5a4ef46becc44ecccf02233ad8e9219b80c1faa3"
+        },
+        {
+          "sha": "48ef50076ba9c7c76f6f8590dbfcacb011d1714f",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-02-02T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-02-02T12:00:00Z"
+            },
+            "message": "Feature work 1"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/48ef50076ba9c7c76f6f8590dbfcacb011d1714f"
+        },
+        {
+          "sha": "5082c592676d6c1be92aa5a64b2ce17c405ce811",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-02-03T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-02-03T12:00:00Z"
+            },
+            "message": "Feature work 2"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/5082c592676d6c1be92aa5a64b2ce17c405ce811"
+        },
+        {
+          "sha": "f1a8c896fab6c6cffd27f4f1441eb17ca03a47a0",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-02-04T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-02-04T12:00:00Z"
+            },
+            "message": "Feature work 3"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/f1a8c896fab6c6cffd27f4f1441eb17ca03a47a0"
+        },
+        {
+          "sha": "41ed1ef95bcebf0176d1c65eb1ad8f8e911c63e5",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-02-05T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-02-05T12:00:00Z"
+            },
+            "message": "Feature work 4"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/41ed1ef95bcebf0176d1c65eb1ad8f8e911c63e5"
+        },
+        {
+          "sha": "f4b7d22f2b5b31400e1b6fb855fd492f6ce078f9",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-02-06T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-02-06T12:00:00Z"
+            },
+            "message": "Feature work 5"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/f4b7d22f2b5b31400e1b6fb855fd492f6ce078f9"
+        },
+        {
+          "sha": "5f71f6162df824bb785cf655c6a58e665eab127b",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-02-07T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-02-07T12:00:00Z"
+            },
+            "message": "Feature work 6"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/5f71f6162df824bb785cf655c6a58e665eab127b"
+        },
+        {
+          "sha": "dbcdfc9f031bdcaee466faa54f1fdece7451b334",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-02-08T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-02-08T12:00:00Z"
+            },
+            "message": "Feature work 7"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/dbcdfc9f031bdcaee466faa54f1fdece7451b334"
+        },
+        {
+          "sha": "4c7f2473509fc2f4b51e53ae8401fc493a567ac7",
+          "commit": {
+            "author": {
+              "name": "asha-codes",
+              "email": "asha.old@example.invalid",
+              "date": "2025-06-01T12:00:00Z"
+            },
+            "committer": {
+              "name": "asha-codes",
+              "email": "asha.old@example.invalid",
+              "date": "2025-06-01T12:00:00Z"
+            },
+            "message": "Early work 0"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/4c7f2473509fc2f4b51e53ae8401fc493a567ac7"
+        },
+        {
+          "sha": "ac748a16b7962516794e0d281dceb33b35ab2f10",
+          "commit": {
+            "author": {
+              "name": "asha-codes",
+              "email": "asha.old@example.invalid",
+              "date": "2025-06-02T12:00:00Z"
+            },
+            "committer": {
+              "name": "asha-codes",
+              "email": "asha.old@example.invalid",
+              "date": "2025-06-02T12:00:00Z"
+            },
+            "message": "Early work 1"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/ac748a16b7962516794e0d281dceb33b35ab2f10"
+        },
+        {
+          "sha": "fa033c23cf3d507179c21e51fc9a841a6edbb3b1",
+          "commit": {
+            "author": {
+              "name": "asha-codes",
+              "email": "asha.old@example.invalid",
+              "date": "2025-06-03T12:00:00Z"
+            },
+            "committer": {
+              "name": "asha-codes",
+              "email": "asha.old@example.invalid",
+              "date": "2025-06-03T12:00:00Z"
+            },
+            "message": "Early work 2"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/fa033c23cf3d507179c21e51fc9a841a6edbb3b1"
+        },
+        {
+          "sha": "3c31304ef5e4c48e2893f807855eaf4ae4197a2d",
+          "commit": {
+            "author": {
+              "name": "asha-codes",
+              "email": "asha.old@example.invalid",
+              "date": "2025-06-04T12:00:00Z"
+            },
+            "committer": {
+              "name": "asha-codes",
+              "email": "asha.old@example.invalid",
+              "date": "2025-06-04T12:00:00Z"
+            },
+            "message": "Early work 3"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/3c31304ef5e4c48e2893f807855eaf4ae4197a2d"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/log-shipper/contents/": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "type": "file",
+          "sha": "b4ae87235fc0adfc682a0c5437f686429191009d"
+        },
+        {
+          "name": "go.mod",
+          "path": "go.mod",
+          "type": "file",
+          "sha": "a6106b4976e33ed005e2775c27cfbbed83e6dc4e"
+        },
+        {
+          "name": "main.go",
+          "path": "main.go",
+          "type": "file",
+          "sha": "9a851ad065aa52e980a1d5f18fb35c04052a0be9"
+        },
+        {
+          "name": "tests",
+          "path": "tests",
+          "type": "dir",
+          "sha": "1fe26e1d57942a62740d766315d2c89eae0df8d0"
+        },
+        {
+          "name": ".github",
+          "path": ".github",
+          "type": "dir",
+          "sha": "e46c25b3aabc965dfad4395afce13a06f6312982"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/log-shipper/contents/tests": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "shipper_test.go",
+          "path": "tests/shipper_test.go",
+          "type": "file",
+          "sha": "50025781b2df07aa966d452feb697701f13a21be"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/log-shipper/contents/.github/workflows": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "ci.yml",
+          "path": ".github/workflows/ci.yml",
+          "type": "file",
+          "sha": "8053983cfcb1c8e2b4cfb6266935fa9622981b06"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/log-shipper/actions/runs": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "total_count": 4,
+        "workflow_runs": [
+          {
+            "id": 9000000,
+            "name": "ci",
+            "head_sha": "5a4ef46becc44ecccf02233ad8e9219b80c1faa3",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-10T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/log-shipper/actions/runs/9000000"
+          },
+          {
+            "id": 9000001,
+            "name": "ci",
+            "head_sha": "48ef50076ba9c7c76f6f8590dbfcacb011d1714f",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-11T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/log-shipper/actions/runs/9000001"
+          },
+          {
+            "id": 9000002,
+            "name": "ci",
+            "head_sha": "5082c592676d6c1be92aa5a64b2ce17c405ce811",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-12T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/log-shipper/actions/runs/9000002"
+          },
+          {
+            "id": 9000003,
+            "name": "ci",
+            "head_sha": "f1a8c896fab6c6cffd27f4f1441eb17ca03a47a0",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-13T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/log-shipper/actions/runs/9000003"
+          }
+        ]
+      }
+    },
+    "GET /repos/asha-dev/log-shipper/releases": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/asha-dev/log-shipper/readme": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "encoding": "none",
+        "text": "# log-shipper\n"
+      }
+    },
+    "GET /repos/asha-dev/portfolio": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 936385,
+        "name": "portfolio",
+        "full_name": "asha-dev/portfolio",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "HTML",
+        "default_branch": "main",
+        "created_at": "2024-01-05T10:00:00Z",
+        "pushed_at": "2026-09-01T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/portfolio"
+      }
+    },
+    "GET /repos/asha-dev/portfolio/pulls?state=open": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "number": 3,
+          "state": "open",
+          "title": "Proof Ledger: update claims (1 claim)",
+          "user": {
+            "login": "proofledger-app[bot]",
+            "id": 1100,
+            "type": "Bot"
+          },
+          "head": {
+            "ref": "proofledger/update-1a2b3c"
+          },
+          "body": "Claim go@asha-dev/log-shipper: strength proven; authorship share 1.00 (14 of 14 commits matched on login string 'asha-dev' or 'asha-codes').",
+          "html_url": "https://github.invalid/asha-dev/portfolio/pull/3",
+          "merged": false
+        }
+      ]
+    },
+    "GET /repos/asha-dev/portfolio/contents/README.md": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "sha": "56042c0c9de605f7987b7cb28d31bb5562bca324",
+        "text": "# Portfolio\n\nHand-written intro.\n"
+      }
+    },
+    "GET /repos/asha-dev/portfolio/contents/claims.json": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    }
+  },
+  "squatter_commit_shas": [
+    "0c3bf51e311799f2fbd554e06ec5f40577656d1d",
+    "b95546475b2c51e771f0eea27926e15c56894014"
+  ],
+  "rename_note": "asha-dev was called asha-codes until 2026-10-20. The handle asha-codes now belongs to a different account (id 990077, created 2026-11-02). Attribution must use the numeric id, never the login string."
+}

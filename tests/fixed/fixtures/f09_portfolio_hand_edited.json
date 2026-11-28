@@ -1,0 +1,149 @@
+{
+  "_fixture": "FICTIONAL. Every login, id, repo, SHA and e-mail below is invented; the .invalid TLD never resolves.",
+  "scenario": "Portfolio README whose proofledger section (between the proofledger:start and proofledger:end markers) was written by the bot on 2026-11-10 and then edited by the owner on 2026-11-15. Current README blob sha differs from the blob sha the bot recorded in .proofledger/last_written.json (an illustrative marker; any other way to notice the edit is fine, e.g. the commit list shows a human commit after the bot's). Use together with f05_inventory_api.json.",
+  "now": "2026-11-20T09:00:00Z",
+  "api_base": "https://api.github.invalid",
+  "responses": {
+    "GET /repos/asha-dev/portfolio": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 936385,
+        "name": "portfolio",
+        "full_name": "asha-dev/portfolio",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "HTML",
+        "default_branch": "main",
+        "created_at": "2024-01-05T10:00:00Z",
+        "pushed_at": "2026-09-01T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/portfolio"
+      }
+    },
+    "GET /repos/asha-dev/portfolio/pulls?state=open": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/asha-dev/portfolio/contents/README.md": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "sha": "94e811ace3073b0c86aa73373ed77c78881a1e4f",
+        "text": "# Asha's portfolio\n\n<!-- proofledger:start -->\n- Go: inventory-api (tests + CI) - I loved building this one, ask me about the rate limiter!\n<!-- proofledger:end -->\n"
+      }
+    },
+    "GET /repos/asha-dev/portfolio/contents/claims.json": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    },
+    "GET /repos/asha-dev/portfolio/commits?path=README.md": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "sha": "179477c80655945adf3f89b04f19bab3e219bcd1",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-11-15T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-11-15T12:00:00Z"
+            },
+            "message": "reword my claims by hand"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/179477c80655945adf3f89b04f19bab3e219bcd1"
+        },
+        {
+          "sha": "714f41a3574e1fef175ade87f0240a56590ecc7e",
+          "commit": {
+            "author": {
+              "name": "proofledger-app[bot]",
+              "email": "1100+proofledger-app[bot]@users.noreply.github.com",
+              "date": "2026-11-10T12:00:00Z"
+            },
+            "committer": {
+              "name": "proofledger-app[bot]",
+              "email": "1100+proofledger-app[bot]@users.noreply.github.com",
+              "date": "2026-11-10T12:00:00Z"
+            },
+            "message": "Proof Ledger: update section"
+          },
+          "author": {
+            "login": "proofledger-app[bot]",
+            "id": 1100,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "proofledger-app[bot]",
+            "id": 1100,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/714f41a3574e1fef175ade87f0240a56590ecc7e"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/portfolio/contents/.proofledger/last_written.json": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "readme_blob_sha": "5edd1f23846788bda35ce867c00d47274d91cfc9",
+        "claims_json_blob_sha": "aaa8e3521baac1db4c33a4b250beab2bf8a1dd66",
+        "written_at": "2026-11-10T12:00:00Z"
+      }
+    }
+  }
+}

@@ -1,0 +1,380 @@
+{
+  "_fixture": "FICTIONAL. Every login, id, repo, SHA and e-mail below is invented; the .invalid TLD never resolves.",
+  "scenario": "Repo owned by another person. 5 commits authored by ravi-codes; 3 of them carry a Co-authored-by trailer whose noreply address embeds id 480001, which is the id of the signed-in owner asha-dev. asha-dev authored 0 commits.",
+  "now": "2026-11-20T09:00:00Z",
+  "api_base": "https://api.github.invalid",
+  "responses": {
+    "GET /users/asha-dev": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "login": "asha-dev",
+        "id": 480001,
+        "type": "User",
+        "name": "Asha Dev",
+        "created_at": "2022-04-02T10:00:00Z",
+        "public_repos": 4,
+        "followers": 4,
+        "html_url": "https://github.invalid/asha-dev"
+      }
+    },
+    "GET /users/ravi-codes": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "login": "ravi-codes",
+        "id": 520077,
+        "type": "User",
+        "name": "Ravi Codes",
+        "created_at": "2021-11-02T10:00:00Z",
+        "public_repos": 6,
+        "followers": 4,
+        "html_url": "https://github.invalid/ravi-codes"
+      }
+    },
+    "GET /repos/ravi-codes/pair-parser": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 9727690,
+        "name": "pair-parser",
+        "full_name": "ravi-codes/pair-parser",
+        "owner": {
+          "login": "ravi-codes",
+          "id": 520077,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "Python",
+        "default_branch": "main",
+        "created_at": "2025-03-01T10:00:00Z",
+        "pushed_at": "2026-10-30T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/ravi-codes/pair-parser"
+      }
+    },
+    "GET /repos/ravi-codes/pair-parser/languages": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "Python": 9300
+      }
+    },
+    "GET /repos/ravi-codes/pair-parser/commits?per_page=100": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "sha": "85241adb18b42d6975c53c7ea0cc19e2c5e4cc02",
+          "commit": {
+            "author": {
+              "name": "Ravi Codes",
+              "email": "520077+ravi-codes@users.noreply.github.com",
+              "date": "2026-08-10T12:00:00Z"
+            },
+            "committer": {
+              "name": "Ravi Codes",
+              "email": "520077+ravi-codes@users.noreply.github.com",
+              "date": "2026-08-10T12:00:00Z"
+            },
+            "message": "Scaffold project"
+          },
+          "author": {
+            "login": "ravi-codes",
+            "id": 520077,
+            "type": "User"
+          },
+          "committer": {
+            "login": "ravi-codes",
+            "id": 520077,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/85241adb18b42d6975c53c7ea0cc19e2c5e4cc02"
+        },
+        {
+          "sha": "3dbcd56079f11cd3dec37ddc8f0641f92de825ca",
+          "commit": {
+            "author": {
+              "name": "Ravi Codes",
+              "email": "520077+ravi-codes@users.noreply.github.com",
+              "date": "2026-08-11T12:00:00Z"
+            },
+            "committer": {
+              "name": "Ravi Codes",
+              "email": "520077+ravi-codes@users.noreply.github.com",
+              "date": "2026-08-11T12:00:00Z"
+            },
+            "message": "Add pair-programmed lexer\n\nCo-authored-by: Asha Dev <480001+asha-dev@users.noreply.github.com>"
+          },
+          "author": {
+            "login": "ravi-codes",
+            "id": 520077,
+            "type": "User"
+          },
+          "committer": {
+            "login": "ravi-codes",
+            "id": 520077,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/3dbcd56079f11cd3dec37ddc8f0641f92de825ca"
+        },
+        {
+          "sha": "dcc2f3a342703da83afa3965d68b849941b7182e",
+          "commit": {
+            "author": {
+              "name": "Ravi Codes",
+              "email": "520077+ravi-codes@users.noreply.github.com",
+              "date": "2026-08-12T12:00:00Z"
+            },
+            "committer": {
+              "name": "Ravi Codes",
+              "email": "520077+ravi-codes@users.noreply.github.com",
+              "date": "2026-08-12T12:00:00Z"
+            },
+            "message": "Add pair-programmed grammar\n\nCo-authored-by: Asha Dev <480001+asha-dev@users.noreply.github.com>"
+          },
+          "author": {
+            "login": "ravi-codes",
+            "id": 520077,
+            "type": "User"
+          },
+          "committer": {
+            "login": "ravi-codes",
+            "id": 520077,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/dcc2f3a342703da83afa3965d68b849941b7182e"
+        },
+        {
+          "sha": "883141a9174bc2439541f2c89f0666a2f854ba13",
+          "commit": {
+            "author": {
+              "name": "Ravi Codes",
+              "email": "520077+ravi-codes@users.noreply.github.com",
+              "date": "2026-08-13T12:00:00Z"
+            },
+            "committer": {
+              "name": "Ravi Codes",
+              "email": "520077+ravi-codes@users.noreply.github.com",
+              "date": "2026-08-13T12:00:00Z"
+            },
+            "message": "Fix lexer edge case with Asha\n\nCo-authored-by: Asha Dev <480001+asha-dev@users.noreply.github.com>"
+          },
+          "author": {
+            "login": "ravi-codes",
+            "id": 520077,
+            "type": "User"
+          },
+          "committer": {
+            "login": "ravi-codes",
+            "id": 520077,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/883141a9174bc2439541f2c89f0666a2f854ba13"
+        },
+        {
+          "sha": "468b3c4d8edc7e99854f251579ee0ff68efe94bc",
+          "commit": {
+            "author": {
+              "name": "Ravi Codes",
+              "email": "520077+ravi-codes@users.noreply.github.com",
+              "date": "2026-08-14T12:00:00Z"
+            },
+            "committer": {
+              "name": "Ravi Codes",
+              "email": "520077+ravi-codes@users.noreply.github.com",
+              "date": "2026-08-14T12:00:00Z"
+            },
+            "message": "Docs"
+          },
+          "author": {
+            "login": "ravi-codes",
+            "id": 520077,
+            "type": "User"
+          },
+          "committer": {
+            "login": "ravi-codes",
+            "id": 520077,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/468b3c4d8edc7e99854f251579ee0ff68efe94bc"
+        }
+      ]
+    },
+    "GET /repos/ravi-codes/pair-parser/contents/": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "type": "file",
+          "sha": "0d661ca674b493793fcf6e80532d8f03b9a48aff"
+        },
+        {
+          "name": "pyproject.toml",
+          "path": "pyproject.toml",
+          "type": "file",
+          "sha": "9dd318eec4fa340bd402b33f2975b0391be7dc0a"
+        },
+        {
+          "name": "src",
+          "path": "src",
+          "type": "dir",
+          "sha": "46641cc63b82a4b628f4512a672d07e4108342f4"
+        }
+      ]
+    },
+    "GET /repos/ravi-codes/pair-parser/contents/tests": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    },
+    "GET /repos/ravi-codes/pair-parser/contents/.github/workflows": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    },
+    "GET /repos/ravi-codes/pair-parser/actions/runs": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "total_count": 0,
+        "workflow_runs": []
+      }
+    },
+    "GET /repos/ravi-codes/pair-parser/releases": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/ravi-codes/pair-parser/readme": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "encoding": "none",
+        "text": "# pair-parser\nBuilt in pairs.\n"
+      }
+    },
+    "GET /repos/asha-dev/portfolio": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 936385,
+        "name": "portfolio",
+        "full_name": "asha-dev/portfolio",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "HTML",
+        "default_branch": "main",
+        "created_at": "2024-01-05T10:00:00Z",
+        "pushed_at": "2026-09-01T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/portfolio"
+      }
+    },
+    "GET /repos/asha-dev/portfolio/pulls?state=open": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/asha-dev/portfolio/contents/README.md": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "sha": "56042c0c9de605f7987b7cb28d31bb5562bca324",
+        "text": "# Portfolio\n\nHand-written intro.\n"
+      }
+    },
+    "GET /repos/asha-dev/portfolio/contents/claims.json": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    }
+  }
+}

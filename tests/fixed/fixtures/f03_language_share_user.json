@@ -1,0 +1,894 @@
+{
+  "_fixture": "FICTIONAL. Every login, id, repo, SHA and e-mail below is invented; the .invalid TLD never resolves.",
+  "scenario": "User with 3 own repos: Python is 270,000 of 281,600 language bytes in total (about 95.9 percent); only csv-toolkit has tests and a CI workflow with 3 green runs; JavaScript site has 2 commits and no tests.",
+  "now": "2026-11-20T09:00:00Z",
+  "api_base": "https://api.github.invalid",
+  "responses": {
+    "GET /users/asha-dev": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "login": "asha-dev",
+        "id": 480001,
+        "type": "User",
+        "name": "Asha Dev",
+        "created_at": "2022-04-02T10:00:00Z",
+        "public_repos": 3,
+        "followers": 4,
+        "html_url": "https://github.invalid/asha-dev"
+      }
+    },
+    "GET /users/asha-dev/repos?per_page=100": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "id": 4740553,
+          "name": "csv-toolkit",
+          "full_name": "asha-dev/csv-toolkit",
+          "owner": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "private": false,
+          "fork": false,
+          "description": "",
+          "language": "Python",
+          "default_branch": "main",
+          "created_at": "2024-02-01T10:00:00Z",
+          "pushed_at": "2026-08-01T10:00:00Z",
+          "size": 120,
+          "stargazers_count": 0,
+          "archived": false,
+          "html_url": "https://github.invalid/asha-dev/csv-toolkit"
+        },
+        {
+          "id": 10838100,
+          "name": "plot-helpers",
+          "full_name": "asha-dev/plot-helpers",
+          "owner": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "private": false,
+          "fork": false,
+          "description": "",
+          "language": "Python",
+          "default_branch": "main",
+          "created_at": "2024-09-01T10:00:00Z",
+          "pushed_at": "2026-07-01T10:00:00Z",
+          "size": 120,
+          "stargazers_count": 0,
+          "archived": false,
+          "html_url": "https://github.invalid/asha-dev/plot-helpers"
+        },
+        {
+          "id": 4444559,
+          "name": "mini-site",
+          "full_name": "asha-dev/mini-site",
+          "owner": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "private": false,
+          "fork": false,
+          "description": "",
+          "language": "JavaScript",
+          "default_branch": "main",
+          "created_at": "2026-05-01T10:00:00Z",
+          "pushed_at": "2026-05-03T10:00:00Z",
+          "size": 120,
+          "stargazers_count": 0,
+          "archived": false,
+          "html_url": "https://github.invalid/asha-dev/mini-site"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/csv-toolkit": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 4740553,
+        "name": "csv-toolkit",
+        "full_name": "asha-dev/csv-toolkit",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "Python",
+        "default_branch": "main",
+        "created_at": "2025-03-01T10:00:00Z",
+        "pushed_at": "2026-10-30T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/csv-toolkit"
+      }
+    },
+    "GET /repos/asha-dev/csv-toolkit/languages": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "Python": 152000,
+        "Shell": 900
+      }
+    },
+    "GET /repos/asha-dev/csv-toolkit/commits?per_page=100": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "sha": "c070bbaf59bced5d9fe2c3ed04561fe9a10cf8f4",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-07-01T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-07-01T12:00:00Z"
+            },
+            "message": "Initial"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/c070bbaf59bced5d9fe2c3ed04561fe9a10cf8f4"
+        },
+        {
+          "sha": "68e6092b03514ce8fb21001a3ffe98aed07486fa",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-07-02T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-07-02T12:00:00Z"
+            },
+            "message": "Add reader"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/68e6092b03514ce8fb21001a3ffe98aed07486fa"
+        },
+        {
+          "sha": "8151d1b46d9f46ed774daa494608b66f194e8e01",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-07-03T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-07-03T12:00:00Z"
+            },
+            "message": "Add writer"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/8151d1b46d9f46ed774daa494608b66f194e8e01"
+        },
+        {
+          "sha": "61f10b178c2376cedc0e3f8f35aa50b00202a574",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-07-04T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-07-04T12:00:00Z"
+            },
+            "message": "Add tests"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/61f10b178c2376cedc0e3f8f35aa50b00202a574"
+        },
+        {
+          "sha": "18865ead1b05d1f3f658a71c6398318e6d962e80",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-07-05T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-07-05T12:00:00Z"
+            },
+            "message": "Add CLI"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/18865ead1b05d1f3f658a71c6398318e6d962e80"
+        },
+        {
+          "sha": "8d92c266862601a12e30c5c3a0b444a128b4fa7b",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-07-06T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-07-06T12:00:00Z"
+            },
+            "message": "Add docs"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/8d92c266862601a12e30c5c3a0b444a128b4fa7b"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/csv-toolkit/contents/": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "type": "file",
+          "sha": "82f799e4633e4676cf8c836f4175f0568426d756"
+        },
+        {
+          "name": "pyproject.toml",
+          "path": "pyproject.toml",
+          "type": "file",
+          "sha": "511ec409bc236c5ed5fbea5505e0d5dd57167c5e"
+        },
+        {
+          "name": "src",
+          "path": "src",
+          "type": "dir",
+          "sha": "cc14e4c2f937710300be6c836d4fe96ef9dcf514"
+        },
+        {
+          "name": "tests",
+          "path": "tests",
+          "type": "dir",
+          "sha": "5f161a39c70e9891c40f80efb8bc5ab5b830b00b"
+        },
+        {
+          "name": ".github",
+          "path": ".github",
+          "type": "dir",
+          "sha": "7863275dba255acfc573e9361ec0744e692c8429"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/csv-toolkit/contents/tests": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "test_reader.py",
+          "path": "tests/test_reader.py",
+          "type": "file",
+          "sha": "9002fd3c6384f887b40c21ddd198d440a8c7030c"
+        },
+        {
+          "name": "test_writer.py",
+          "path": "tests/test_writer.py",
+          "type": "file",
+          "sha": "af9fc003fa6569eb732d7f77bfb9f1bc82f70b55"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/csv-toolkit/contents/.github/workflows": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "ci.yml",
+          "path": ".github/workflows/ci.yml",
+          "type": "file",
+          "sha": "727a599327912cf75430d9a78acd944380348282"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/csv-toolkit/actions/runs": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "total_count": 3,
+        "workflow_runs": [
+          {
+            "id": 9000000,
+            "name": "ci",
+            "head_sha": "61f10b178c2376cedc0e3f8f35aa50b00202a574",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-10T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/csv-toolkit/actions/runs/9000000"
+          },
+          {
+            "id": 9000001,
+            "name": "ci",
+            "head_sha": "18865ead1b05d1f3f658a71c6398318e6d962e80",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-11T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/csv-toolkit/actions/runs/9000001"
+          },
+          {
+            "id": 9000002,
+            "name": "ci",
+            "head_sha": "8d92c266862601a12e30c5c3a0b444a128b4fa7b",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-12T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/csv-toolkit/actions/runs/9000002"
+          }
+        ]
+      }
+    },
+    "GET /repos/asha-dev/csv-toolkit/releases": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/asha-dev/csv-toolkit/readme": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "encoding": "none",
+        "text": "# csv-toolkit\n"
+      }
+    },
+    "GET /repos/asha-dev/plot-helpers": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 10838100,
+        "name": "plot-helpers",
+        "full_name": "asha-dev/plot-helpers",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "Python",
+        "default_branch": "main",
+        "created_at": "2025-03-01T10:00:00Z",
+        "pushed_at": "2026-10-30T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/plot-helpers"
+      }
+    },
+    "GET /repos/asha-dev/plot-helpers/languages": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "Python": 118000
+      }
+    },
+    "GET /repos/asha-dev/plot-helpers/commits?per_page=100": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "sha": "2ab88eb3ce63fcfcb9d5fed8281c8e1d4a2d0484",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-06-05T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-06-05T12:00:00Z"
+            },
+            "message": "Initial"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/2ab88eb3ce63fcfcb9d5fed8281c8e1d4a2d0484"
+        },
+        {
+          "sha": "ca3dcd796151e4a2de6a8b28d338a5417f5c5ebb",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-06-06T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-06-06T12:00:00Z"
+            },
+            "message": "Add line plot helper"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/ca3dcd796151e4a2de6a8b28d338a5417f5c5ebb"
+        },
+        {
+          "sha": "e34f2df2056fe82a2e3572dc5ac60586b0cd977f",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-06-07T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-06-07T12:00:00Z"
+            },
+            "message": "Add bar plot helper"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/e34f2df2056fe82a2e3572dc5ac60586b0cd977f"
+        },
+        {
+          "sha": "d867009cfd3fad596cbc381ae477f8952f36d5ac",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-06-08T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-06-08T12:00:00Z"
+            },
+            "message": "Docs"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/d867009cfd3fad596cbc381ae477f8952f36d5ac"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/plot-helpers/contents/": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "type": "file",
+          "sha": "0472a81ecb89c5104cd7a793471ee46ec299b7ab"
+        },
+        {
+          "name": "plot_helpers.py",
+          "path": "plot_helpers.py",
+          "type": "file",
+          "sha": "70cf376ba28749cca6d1d9a1c957d9be505b64b6"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/plot-helpers/contents/tests": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    },
+    "GET /repos/asha-dev/plot-helpers/contents/.github/workflows": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    },
+    "GET /repos/asha-dev/plot-helpers/actions/runs": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "total_count": 0,
+        "workflow_runs": []
+      }
+    },
+    "GET /repos/asha-dev/plot-helpers/releases": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/asha-dev/plot-helpers/readme": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "encoding": "none",
+        "text": "# plot-helpers\n"
+      }
+    },
+    "GET /repos/asha-dev/mini-site": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 4444559,
+        "name": "mini-site",
+        "full_name": "asha-dev/mini-site",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "JavaScript",
+        "default_branch": "main",
+        "created_at": "2025-03-01T10:00:00Z",
+        "pushed_at": "2026-10-30T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/mini-site"
+      }
+    },
+    "GET /repos/asha-dev/mini-site/languages": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "JavaScript": 5400,
+        "CSS": 3100,
+        "HTML": 2200
+      }
+    },
+    "GET /repos/asha-dev/mini-site/commits?per_page=100": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "sha": "eed057269db9deb41277b155620584b717fc0423",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-05-01T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-05-01T12:00:00Z"
+            },
+            "message": "Initial"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/eed057269db9deb41277b155620584b717fc0423"
+        },
+        {
+          "sha": "185697908952bac623f30430e8a1acbd60e7db69",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-05-02T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-05-02T12:00:00Z"
+            },
+            "message": "Add landing page"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/185697908952bac623f30430e8a1acbd60e7db69"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/mini-site/contents/": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "type": "file",
+          "sha": "e0dc9a1472e7739697d12a7127c8caecf73add21"
+        },
+        {
+          "name": "index.html",
+          "path": "index.html",
+          "type": "file",
+          "sha": "ad6421cd1a4d8980c516c13ab380abe08a8aa50a"
+        },
+        {
+          "name": "app.js",
+          "path": "app.js",
+          "type": "file",
+          "sha": "64bc4defc6635967cff8a8b388011e565fb8284c"
+        },
+        {
+          "name": "style.css",
+          "path": "style.css",
+          "type": "file",
+          "sha": "6c169fef4b7d588b54c7b244bff7e78f69bb07bc"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/mini-site/contents/tests": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    },
+    "GET /repos/asha-dev/mini-site/contents/.github/workflows": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    },
+    "GET /repos/asha-dev/mini-site/actions/runs": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "total_count": 0,
+        "workflow_runs": []
+      }
+    },
+    "GET /repos/asha-dev/mini-site/releases": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/asha-dev/mini-site/readme": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "encoding": "none",
+        "text": "# mini-site\n"
+      }
+    }
+  }
+}

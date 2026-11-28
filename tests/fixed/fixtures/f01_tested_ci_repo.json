@@ -1,0 +1,641 @@
+{
+  "_fixture": "FICTIONAL. Every login, id, repo, SHA and e-mail below is invented; the .invalid TLD never resolves.",
+  "scenario": "Own repo, 12 commits all by the signed-in owner, tests/ with 3 files, CI workflow with 5 green runs, no releases.",
+  "now": "2026-11-20T09:00:00Z",
+  "api_base": "https://api.github.invalid",
+  "responses": {
+    "GET /users/asha-dev": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "login": "asha-dev",
+        "id": 480001,
+        "type": "User",
+        "name": "Asha Dev",
+        "created_at": "2022-04-02T10:00:00Z",
+        "public_repos": 4,
+        "followers": 4,
+        "html_url": "https://github.invalid/asha-dev"
+      }
+    },
+    "GET /repos/asha-dev/tiny-parser": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 2693002,
+        "name": "tiny-parser",
+        "full_name": "asha-dev/tiny-parser",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "A small expression parser",
+        "language": "Python",
+        "default_branch": "main",
+        "created_at": "2025-03-01T10:00:00Z",
+        "pushed_at": "2026-10-30T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/tiny-parser"
+      }
+    },
+    "GET /repos/asha-dev/tiny-parser/languages": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "Python": 48210,
+        "Shell": 1320
+      }
+    },
+    "GET /repos/asha-dev/tiny-parser/commits?per_page=100": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "sha": "a9e1f8773fcc5dc937839f2136b417ce9ade6128",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-01T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-01T12:00:00Z"
+            },
+            "message": "Add tokenizer"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/a9e1f8773fcc5dc937839f2136b417ce9ade6128"
+        },
+        {
+          "sha": "09ba003b84711c0a29171f0edfe6f6e8127a5206",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-02T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-02T12:00:00Z"
+            },
+            "message": "Handle quoted strings"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/09ba003b84711c0a29171f0edfe6f6e8127a5206"
+        },
+        {
+          "sha": "d681c357d7f5e4898ee71fd06cf29ed20851a3ce",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-03T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-03T12:00:00Z"
+            },
+            "message": "Add recursive descent parser"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/d681c357d7f5e4898ee71fd06cf29ed20851a3ce"
+        },
+        {
+          "sha": "dfb2ed186ef7bd1aabcdee1b6fd67dc1efa1a407",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-04T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-04T12:00:00Z"
+            },
+            "message": "Parser error messages"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/dfb2ed186ef7bd1aabcdee1b6fd67dc1efa1a407"
+        },
+        {
+          "sha": "db7285af9e61e1c78c05b60352c113546e9ee432",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-05T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-05T12:00:00Z"
+            },
+            "message": "Add tests for tokenizer"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/db7285af9e61e1c78c05b60352c113546e9ee432"
+        },
+        {
+          "sha": "ddf908cad68c214d5f6ad73d84b8d19b2c002cc4",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-06T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-06T12:00:00Z"
+            },
+            "message": "Add tests for parser"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/ddf908cad68c214d5f6ad73d84b8d19b2c002cc4"
+        },
+        {
+          "sha": "fbed0fb1301fb1a379176e222dd47efb3e06426f",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-07T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-07T12:00:00Z"
+            },
+            "message": "Add tests for error cases"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/fbed0fb1301fb1a379176e222dd47efb3e06426f"
+        },
+        {
+          "sha": "8983969964464e263dcfced0d75ebf34a7472d51",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-08T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-08T12:00:00Z"
+            },
+            "message": "Set up CI workflow"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/8983969964464e263dcfced0d75ebf34a7472d51"
+        },
+        {
+          "sha": "5b2090dcfdee76c4bcf81b75b5322809cdccec2d",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-09T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-09T12:00:00Z"
+            },
+            "message": "Fix off-by-one in span"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/5b2090dcfdee76c4bcf81b75b5322809cdccec2d"
+        },
+        {
+          "sha": "05d6a2a8552371065a8fe25e8a3b6d7d7a136dc5",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-10T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-10T12:00:00Z"
+            },
+            "message": "Docs: usage section"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/05d6a2a8552371065a8fe25e8a3b6d7d7a136dc5"
+        },
+        {
+          "sha": "f416b49b3d291ceae1f522b3b27aa3f0e6404486",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-11T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-11T12:00:00Z"
+            },
+            "message": "Bump python matrix to 3.12"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/f416b49b3d291ceae1f522b3b27aa3f0e6404486"
+        },
+        {
+          "sha": "972cf2459ed17c25c8954da0845663b234a01719",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-12T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-12T12:00:00Z"
+            },
+            "message": "Release prep"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/972cf2459ed17c25c8954da0845663b234a01719"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/tiny-parser/contents/": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "type": "file",
+          "sha": "4bf126b7c1498fbe134fae0cc209a639f3435456"
+        },
+        {
+          "name": "LICENSE",
+          "path": "LICENSE",
+          "type": "file",
+          "sha": "c7a82aaa904740a026c7d91d0b733e5536dd260a"
+        },
+        {
+          "name": "pyproject.toml",
+          "path": "pyproject.toml",
+          "type": "file",
+          "sha": "3fe0ff7c1d4600ab2f0aaf020441b6d684184cb3"
+        },
+        {
+          "name": "src",
+          "path": "src",
+          "type": "dir",
+          "sha": "a6750f87dcc1286490bb89290544cac629d19558"
+        },
+        {
+          "name": "tests",
+          "path": "tests",
+          "type": "dir",
+          "sha": "d52665bb7e1cd17ffbd026448f1b882c0b85a7a9"
+        },
+        {
+          "name": ".github",
+          "path": ".github",
+          "type": "dir",
+          "sha": "009b6a8848101549b8f21c90eb8e09a47855ddf1"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/tiny-parser/contents/tests": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "test_tokenizer.py",
+          "path": "tests/test_tokenizer.py",
+          "type": "file",
+          "sha": "b8a74e2de9599d16a86022378ec8b3eb0adf3e82"
+        },
+        {
+          "name": "test_parser.py",
+          "path": "tests/test_parser.py",
+          "type": "file",
+          "sha": "b3c9c52f4abbb0450307beb958cd5d31cd0d0cb1"
+        },
+        {
+          "name": "test_errors.py",
+          "path": "tests/test_errors.py",
+          "type": "file",
+          "sha": "71cc5164e8ceef8cbe752b9a933923b7118e72b1"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/tiny-parser/contents/.github/workflows": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "ci.yml",
+          "path": ".github/workflows/ci.yml",
+          "type": "file",
+          "sha": "4ded8591143ecab236e332714049fcc8f7756ff4"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/tiny-parser/actions/runs": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "total_count": 5,
+        "workflow_runs": [
+          {
+            "id": 9000000,
+            "name": "ci",
+            "head_sha": "8983969964464e263dcfced0d75ebf34a7472d51",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-10T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/tiny-parser/actions/runs/9000000"
+          },
+          {
+            "id": 9000001,
+            "name": "ci",
+            "head_sha": "5b2090dcfdee76c4bcf81b75b5322809cdccec2d",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-11T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/tiny-parser/actions/runs/9000001"
+          },
+          {
+            "id": 9000002,
+            "name": "ci",
+            "head_sha": "05d6a2a8552371065a8fe25e8a3b6d7d7a136dc5",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-12T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/tiny-parser/actions/runs/9000002"
+          },
+          {
+            "id": 9000003,
+            "name": "ci",
+            "head_sha": "f416b49b3d291ceae1f522b3b27aa3f0e6404486",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-13T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/tiny-parser/actions/runs/9000003"
+          },
+          {
+            "id": 9000004,
+            "name": "ci",
+            "head_sha": "972cf2459ed17c25c8954da0845663b234a01719",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-14T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/tiny-parser/actions/runs/9000004"
+          }
+        ]
+      }
+    },
+    "GET /repos/asha-dev/tiny-parser/releases": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/asha-dev/tiny-parser/readme": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "encoding": "none",
+        "text": "# tiny-parser\nA small expression parser in Python with tests.\n"
+      }
+    },
+    "GET /repos/asha-dev/portfolio": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 936385,
+        "name": "portfolio",
+        "full_name": "asha-dev/portfolio",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "HTML",
+        "default_branch": "main",
+        "created_at": "2024-01-05T10:00:00Z",
+        "pushed_at": "2026-09-01T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/portfolio"
+      }
+    },
+    "GET /repos/asha-dev/portfolio/pulls?state=open": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/asha-dev/portfolio/contents/README.md": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "sha": "56042c0c9de605f7987b7cb28d31bb5562bca324",
+        "text": "# Portfolio\n\nHand-written intro.\n"
+      }
+    },
+    "GET /repos/asha-dev/portfolio/contents/claims.json": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    }
+  }
+}

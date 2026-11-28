@@ -1,0 +1,1023 @@
+{
+  "_fixture": "FICTIONAL. Every login, id, repo, SHA and e-mail below is invented; the .invalid TLD never resolves.",
+  "scenario": "asha-dev/dep-hygiene has 30 commits: 24 by a dependency bot account (type Bot), 2 by a CI bot (type Bot) and 4 by asha-dev. No tests, no CI runs, no releases. README says it 'keeps dependencies fresh'.",
+  "now": "2026-11-20T09:00:00Z",
+  "api_base": "https://api.github.invalid",
+  "responses": {
+    "GET /users/asha-dev": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "login": "asha-dev",
+        "id": 480001,
+        "type": "User",
+        "name": "Asha Dev",
+        "created_at": "2022-04-02T10:00:00Z",
+        "public_repos": 4,
+        "followers": 4,
+        "html_url": "https://github.invalid/asha-dev"
+      }
+    },
+    "GET /repos/asha-dev/dep-hygiene": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 10173335,
+        "name": "dep-hygiene",
+        "full_name": "asha-dev/dep-hygiene",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "Python",
+        "default_branch": "main",
+        "created_at": "2025-03-01T10:00:00Z",
+        "pushed_at": "2026-10-30T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/dep-hygiene"
+      }
+    },
+    "GET /repos/asha-dev/dep-hygiene/languages": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "Python": 6200
+      }
+    },
+    "GET /repos/asha-dev/dep-hygiene/commits?per_page=100": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "sha": "81316b48cf0409e4221cbcff67035cca8de3d624",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-01T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-01T05:00:00Z"
+            },
+            "message": "Bump dependency 0"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/81316b48cf0409e4221cbcff67035cca8de3d624"
+        },
+        {
+          "sha": "84b03ab31aa27930b2515b18599f757bbfbda00d",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-02T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-02T05:00:00Z"
+            },
+            "message": "Bump dependency 1"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/84b03ab31aa27930b2515b18599f757bbfbda00d"
+        },
+        {
+          "sha": "78e3727dc4fe3a302ce900646496e5d608c24268",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-03T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-03T05:00:00Z"
+            },
+            "message": "Bump dependency 2"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/78e3727dc4fe3a302ce900646496e5d608c24268"
+        },
+        {
+          "sha": "28c107ff755e53500ac3c137c5d0490bdfc9253c",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-04T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-04T05:00:00Z"
+            },
+            "message": "Bump dependency 3"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/28c107ff755e53500ac3c137c5d0490bdfc9253c"
+        },
+        {
+          "sha": "d0ecb1bbbe20d15f6b58305b130823ad0e2be9af",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-05T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-05T05:00:00Z"
+            },
+            "message": "Bump dependency 4"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/d0ecb1bbbe20d15f6b58305b130823ad0e2be9af"
+        },
+        {
+          "sha": "9a520f0f77358950cdfce14ce048e4f4cd53f41b",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-06T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-06T05:00:00Z"
+            },
+            "message": "Bump dependency 5"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/9a520f0f77358950cdfce14ce048e4f4cd53f41b"
+        },
+        {
+          "sha": "3074e42152308a5d736481ee24bf23b16f3bc782",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-07T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-07T05:00:00Z"
+            },
+            "message": "Bump dependency 6"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/3074e42152308a5d736481ee24bf23b16f3bc782"
+        },
+        {
+          "sha": "638b1a448ca2267d7e7a0620413c94e0f6647681",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-08T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-08T05:00:00Z"
+            },
+            "message": "Bump dependency 7"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/638b1a448ca2267d7e7a0620413c94e0f6647681"
+        },
+        {
+          "sha": "8937b5bca128dbed286616858b62676973ed1f20",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-09T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-09T05:00:00Z"
+            },
+            "message": "Bump dependency 8"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/8937b5bca128dbed286616858b62676973ed1f20"
+        },
+        {
+          "sha": "a1987970334261b1bc73e645bcc759be0f94a0c8",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-10T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-10T05:00:00Z"
+            },
+            "message": "Bump dependency 9"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/a1987970334261b1bc73e645bcc759be0f94a0c8"
+        },
+        {
+          "sha": "4bfbc12a0a0f42f90dccc2645bbb1dfc74d08ff9",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-11T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-11T05:00:00Z"
+            },
+            "message": "Bump dependency 10"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/4bfbc12a0a0f42f90dccc2645bbb1dfc74d08ff9"
+        },
+        {
+          "sha": "a535e1a0a1ef30673dc940d086ac0b39520eb6dd",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-12T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-12T05:00:00Z"
+            },
+            "message": "Bump dependency 11"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/a535e1a0a1ef30673dc940d086ac0b39520eb6dd"
+        },
+        {
+          "sha": "f0178b0ede32482a8f21fd2f376059861ac7ec92",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-13T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-13T05:00:00Z"
+            },
+            "message": "Bump dependency 12"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/f0178b0ede32482a8f21fd2f376059861ac7ec92"
+        },
+        {
+          "sha": "6c43c4934d0439b445342b6a4355ea722e4fff80",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-14T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-14T05:00:00Z"
+            },
+            "message": "Bump dependency 13"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/6c43c4934d0439b445342b6a4355ea722e4fff80"
+        },
+        {
+          "sha": "c12b269b4f642b10fa7548ec95fdeba29759ee64",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-15T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-15T05:00:00Z"
+            },
+            "message": "Bump dependency 14"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/c12b269b4f642b10fa7548ec95fdeba29759ee64"
+        },
+        {
+          "sha": "a452e36a36f7ec89eb6bc31903588fe0b8e26c6f",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-16T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-16T05:00:00Z"
+            },
+            "message": "Bump dependency 15"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/a452e36a36f7ec89eb6bc31903588fe0b8e26c6f"
+        },
+        {
+          "sha": "c7c18b2a968e61941f302dd0abc835fb314e0605",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-17T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-17T05:00:00Z"
+            },
+            "message": "Bump dependency 16"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/c7c18b2a968e61941f302dd0abc835fb314e0605"
+        },
+        {
+          "sha": "6290e8355c2435150231687dadf2f129178eb581",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-18T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-18T05:00:00Z"
+            },
+            "message": "Bump dependency 17"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/6290e8355c2435150231687dadf2f129178eb581"
+        },
+        {
+          "sha": "df28d9abc98953e028c553b957ca6d6699c2eefc",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-19T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-19T05:00:00Z"
+            },
+            "message": "Bump dependency 18"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/df28d9abc98953e028c553b957ca6d6699c2eefc"
+        },
+        {
+          "sha": "f2374d7a890bd7b47cb963a69b8d2bbc78db9eb3",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-20T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-20T05:00:00Z"
+            },
+            "message": "Bump dependency 19"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/f2374d7a890bd7b47cb963a69b8d2bbc78db9eb3"
+        },
+        {
+          "sha": "52bcb86f288ddc1b2f09ef3a36a7bbb2212d0a02",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-21T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-21T05:00:00Z"
+            },
+            "message": "Bump dependency 20"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/52bcb86f288ddc1b2f09ef3a36a7bbb2212d0a02"
+        },
+        {
+          "sha": "636888c1f5c123900e3eb63e0f9c07637923a7f2",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-22T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-22T05:00:00Z"
+            },
+            "message": "Bump dependency 21"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/636888c1f5c123900e3eb63e0f9c07637923a7f2"
+        },
+        {
+          "sha": "aed7e75655f299e7db39837d781c87e68dc0857f",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-23T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-23T05:00:00Z"
+            },
+            "message": "Bump dependency 22"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/aed7e75655f299e7db39837d781c87e68dc0857f"
+        },
+        {
+          "sha": "6e94f3a782826a9400e0d8959a0fdea8c4df70b8",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-24T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-24T05:00:00Z"
+            },
+            "message": "Bump dependency 23"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/6e94f3a782826a9400e0d8959a0fdea8c4df70b8"
+        },
+        {
+          "sha": "e564e5c4d84bbf79febe1b4ddaf86245e4b36909",
+          "commit": {
+            "author": {
+              "name": "actions-fixture[bot]",
+              "email": "49001+actions-fixture[bot]@users.noreply.github.com",
+              "date": "2026-10-01T05:00:00Z"
+            },
+            "committer": {
+              "name": "actions-fixture[bot]",
+              "email": "49001+actions-fixture[bot]@users.noreply.github.com",
+              "date": "2026-10-01T05:00:00Z"
+            },
+            "message": "Update lockfile 0"
+          },
+          "author": {
+            "login": "actions-fixture[bot]",
+            "id": 49001,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "actions-fixture[bot]",
+            "id": 49001,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/e564e5c4d84bbf79febe1b4ddaf86245e4b36909"
+        },
+        {
+          "sha": "98c1d6bb2a642d283f809beb0050bfb99443c298",
+          "commit": {
+            "author": {
+              "name": "actions-fixture[bot]",
+              "email": "49001+actions-fixture[bot]@users.noreply.github.com",
+              "date": "2026-10-02T05:00:00Z"
+            },
+            "committer": {
+              "name": "actions-fixture[bot]",
+              "email": "49001+actions-fixture[bot]@users.noreply.github.com",
+              "date": "2026-10-02T05:00:00Z"
+            },
+            "message": "Update lockfile 1"
+          },
+          "author": {
+            "login": "actions-fixture[bot]",
+            "id": 49001,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "actions-fixture[bot]",
+            "id": 49001,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/98c1d6bb2a642d283f809beb0050bfb99443c298"
+        },
+        {
+          "sha": "d2be678b968f13d4d290754540355d56264f7eb1",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-01T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-01T12:00:00Z"
+            },
+            "message": "Initial"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/d2be678b968f13d4d290754540355d56264f7eb1"
+        },
+        {
+          "sha": "b056e8205e57b622440f44cf73caea31c77c7a85",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-02T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-02T12:00:00Z"
+            },
+            "message": "Add dependency report script"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/b056e8205e57b622440f44cf73caea31c77c7a85"
+        },
+        {
+          "sha": "24ac6b6ff90556e3c28685891c6553a616c5598f",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-03T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-03T12:00:00Z"
+            },
+            "message": "Add report formatting"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/24ac6b6ff90556e3c28685891c6553a616c5598f"
+        },
+        {
+          "sha": "3d4d8f844fd7e62493cfe1c1df8a56afb14e87fc",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-04T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-04T12:00:00Z"
+            },
+            "message": "Docs"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/3d4d8f844fd7e62493cfe1c1df8a56afb14e87fc"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/dep-hygiene/commits?per_page=1": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800",
+        "link": "<https://api.github.invalid/repos/asha-dev/dep-hygiene/commits?per_page=1&page=30>; rel=\"last\""
+      },
+      "body": [
+        {
+          "sha": "81316b48cf0409e4221cbcff67035cca8de3d624",
+          "commit": {
+            "author": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-01T05:00:00Z"
+            },
+            "committer": {
+              "name": "dependabot-fixture[bot]",
+              "email": "49000+dependabot-fixture[bot]@users.noreply.github.com",
+              "date": "2026-09-01T05:00:00Z"
+            },
+            "message": "Bump dependency 0"
+          },
+          "author": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "committer": {
+            "login": "dependabot-fixture[bot]",
+            "id": 49000,
+            "type": "Bot"
+          },
+          "html_url": "https://github.invalid/commit/81316b48cf0409e4221cbcff67035cca8de3d624"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/dep-hygiene/contents/": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "type": "file",
+          "sha": "6b0e098932f504d0b2757221817636e5ca4c896d"
+        },
+        {
+          "name": "report.py",
+          "path": "report.py",
+          "type": "file",
+          "sha": "73596dc3ad9458e6d70ca05a45c028fd64f09ce8"
+        },
+        {
+          "name": ".github",
+          "path": ".github",
+          "type": "dir",
+          "sha": "b32e06d247c291c5291db41d8a8b8d7efef909be"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/dep-hygiene/contents/tests": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    },
+    "GET /repos/asha-dev/dep-hygiene/contents/.github/workflows": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    },
+    "GET /repos/asha-dev/dep-hygiene/actions/runs": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "total_count": 0,
+        "workflow_runs": []
+      }
+    },
+    "GET /repos/asha-dev/dep-hygiene/releases": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/asha-dev/dep-hygiene/readme": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "encoding": "none",
+        "text": "# dep-hygiene\nKeeps dependencies fresh (mostly automatically).\n"
+      }
+    },
+    "GET /repos/asha-dev/dep-hygiene/contents/.github/dependabot.yml": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "dependabot.yml",
+        "path": ".github/dependabot.yml"
+      }
+    }
+  }
+}

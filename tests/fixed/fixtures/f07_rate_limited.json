@@ -1,0 +1,1067 @@
+{
+  "_fixture": "FICTIONAL. Every login, id, repo, SHA and e-mail below is invented; the .invalid TLD never resolves.",
+  "scenario": "Unauthenticated 60/hour budget runs out: user and repo list are fine, note-sync and css-playground are fully fetched, every endpoint for the other 3 repos (ml-notebooks, dotfiles-tools, game-jam-2025) returns 403 rate-limited with x-ratelimit-remaining 0. Reset is epoch 1795168800 = 2026-11-20T10:00:00Z, one hour after the fixture clock.",
+  "now": "2026-11-20T09:00:00Z",
+  "api_base": "https://api.github.invalid",
+  "responses": {
+    "GET /users/asha-dev": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "14",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "login": "asha-dev",
+        "id": 480001,
+        "type": "User",
+        "name": "Asha Dev",
+        "created_at": "2022-04-02T10:00:00Z",
+        "public_repos": 5,
+        "followers": 4,
+        "html_url": "https://github.invalid/asha-dev"
+      }
+    },
+    "GET /users/asha-dev/repos?per_page=100": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "13",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "id": 1430083,
+          "name": "note-sync",
+          "full_name": "asha-dev/note-sync",
+          "owner": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "private": false,
+          "fork": false,
+          "description": "",
+          "language": "TypeScript",
+          "default_branch": "main",
+          "created_at": "2025-01-01T10:00:00Z",
+          "pushed_at": "2026-09-01T10:00:00Z",
+          "size": 120,
+          "stargazers_count": 0,
+          "archived": false,
+          "html_url": "https://github.invalid/asha-dev/note-sync"
+        },
+        {
+          "id": 13756475,
+          "name": "css-playground",
+          "full_name": "asha-dev/css-playground",
+          "owner": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "private": false,
+          "fork": false,
+          "description": "",
+          "language": "CSS",
+          "default_branch": "main",
+          "created_at": "2025-01-01T10:00:00Z",
+          "pushed_at": "2026-09-01T10:00:00Z",
+          "size": 120,
+          "stargazers_count": 0,
+          "archived": false,
+          "html_url": "https://github.invalid/asha-dev/css-playground"
+        },
+        {
+          "id": 13853111,
+          "name": "ml-notebooks",
+          "full_name": "asha-dev/ml-notebooks",
+          "owner": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "private": false,
+          "fork": false,
+          "description": "",
+          "language": "Jupyter Notebook",
+          "default_branch": "main",
+          "created_at": "2025-01-01T10:00:00Z",
+          "pushed_at": "2026-09-01T10:00:00Z",
+          "size": 120,
+          "stargazers_count": 0,
+          "archived": false,
+          "html_url": "https://github.invalid/asha-dev/ml-notebooks"
+        },
+        {
+          "id": 7806506,
+          "name": "dotfiles-tools",
+          "full_name": "asha-dev/dotfiles-tools",
+          "owner": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "private": false,
+          "fork": false,
+          "description": "",
+          "language": "Shell",
+          "default_branch": "main",
+          "created_at": "2025-01-01T10:00:00Z",
+          "pushed_at": "2026-09-01T10:00:00Z",
+          "size": 120,
+          "stargazers_count": 0,
+          "archived": false,
+          "html_url": "https://github.invalid/asha-dev/dotfiles-tools"
+        },
+        {
+          "id": 15301231,
+          "name": "game-jam-2025",
+          "full_name": "asha-dev/game-jam-2025",
+          "owner": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "private": false,
+          "fork": false,
+          "description": "",
+          "language": "C#",
+          "default_branch": "main",
+          "created_at": "2025-01-01T10:00:00Z",
+          "pushed_at": "2026-09-01T10:00:00Z",
+          "size": 120,
+          "stargazers_count": 0,
+          "archived": false,
+          "html_url": "https://github.invalid/asha-dev/game-jam-2025"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/note-sync": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 1430083,
+        "name": "note-sync",
+        "full_name": "asha-dev/note-sync",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "TypeScript",
+        "default_branch": "main",
+        "created_at": "2025-03-01T10:00:00Z",
+        "pushed_at": "2026-10-30T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/note-sync"
+      }
+    },
+    "GET /repos/asha-dev/note-sync/languages": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "TypeScript": 71000
+      }
+    },
+    "GET /repos/asha-dev/note-sync/commits?per_page=100": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "sha": "1d6f261411e3ef70d331629af95c7698e0755970",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-01T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-01T12:00:00Z"
+            },
+            "message": "Initial"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/1d6f261411e3ef70d331629af95c7698e0755970"
+        },
+        {
+          "sha": "ecc88c902b02b999a49a9e0cb46f61d7c699a1d0",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-02T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-02T12:00:00Z"
+            },
+            "message": "Add sync engine"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/ecc88c902b02b999a49a9e0cb46f61d7c699a1d0"
+        },
+        {
+          "sha": "346aa178586af8e29fdb76cd2a27e4a97159e9a1",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-03T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-03T12:00:00Z"
+            },
+            "message": "Add conflict handling"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/346aa178586af8e29fdb76cd2a27e4a97159e9a1"
+        },
+        {
+          "sha": "d5827a9422f515a53c8a5f48130c303d76f903d5",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-04T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-04T12:00:00Z"
+            },
+            "message": "Add tests"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/d5827a9422f515a53c8a5f48130c303d76f903d5"
+        },
+        {
+          "sha": "d0e3474855d0aaf9b8c42886f7e6b770d9112f3e",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-05T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-05T12:00:00Z"
+            },
+            "message": "Add CI"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/d0e3474855d0aaf9b8c42886f7e6b770d9112f3e"
+        },
+        {
+          "sha": "8109e097ba6ca77e18321f8d9e73a70368d390e1",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-06T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-06T12:00:00Z"
+            },
+            "message": "Fix merge bug"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/8109e097ba6ca77e18321f8d9e73a70368d390e1"
+        },
+        {
+          "sha": "993980a7086476a07475e494e9bd047986b7df6d",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-07T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-09-07T12:00:00Z"
+            },
+            "message": "Docs"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/993980a7086476a07475e494e9bd047986b7df6d"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/note-sync/contents/": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "type": "file",
+          "sha": "53d6c155d59c18e870262928a7fdc6f1f8bfc24a"
+        },
+        {
+          "name": "package.json",
+          "path": "package.json",
+          "type": "file",
+          "sha": "6ace042bfebbe8e53085d4d547607108d63713b6"
+        },
+        {
+          "name": "src",
+          "path": "src",
+          "type": "dir",
+          "sha": "5a9c87bce3d8325b69768bd719972606bf6625a6"
+        },
+        {
+          "name": "tests",
+          "path": "tests",
+          "type": "dir",
+          "sha": "71151759dacb85fb9fc13942e0642a79679cd414"
+        },
+        {
+          "name": ".github",
+          "path": ".github",
+          "type": "dir",
+          "sha": "67242fb36f2907ee743554396af35602eeeddd60"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/note-sync/contents/tests": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "sync.test.ts",
+          "path": "tests/sync.test.ts",
+          "type": "file",
+          "sha": "745cc6b8afc828ec6aa07dac30913247b11aafa2"
+        },
+        {
+          "name": "conflict.test.ts",
+          "path": "tests/conflict.test.ts",
+          "type": "file",
+          "sha": "ccf865d57bbd4c6ebdb66e936f878cbc3eea86ab"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/note-sync/contents/.github/workflows": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "ci.yml",
+          "path": ".github/workflows/ci.yml",
+          "type": "file",
+          "sha": "b8b991f7969277e5c5bd319a035643ce722392a7"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/note-sync/actions/runs": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "total_count": 3,
+        "workflow_runs": [
+          {
+            "id": 9000000,
+            "name": "ci",
+            "head_sha": "d0e3474855d0aaf9b8c42886f7e6b770d9112f3e",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-10T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/note-sync/actions/runs/9000000"
+          },
+          {
+            "id": 9000001,
+            "name": "ci",
+            "head_sha": "8109e097ba6ca77e18321f8d9e73a70368d390e1",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-11T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/note-sync/actions/runs/9000001"
+          },
+          {
+            "id": 9000002,
+            "name": "ci",
+            "head_sha": "993980a7086476a07475e494e9bd047986b7df6d",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-12T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/note-sync/actions/runs/9000002"
+          }
+        ]
+      }
+    },
+    "GET /repos/asha-dev/note-sync/releases": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/asha-dev/note-sync/readme": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "encoding": "none",
+        "text": "# note-sync\n"
+      }
+    },
+    "GET /repos/asha-dev/css-playground": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 13756475,
+        "name": "css-playground",
+        "full_name": "asha-dev/css-playground",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "CSS",
+        "default_branch": "main",
+        "created_at": "2025-03-01T10:00:00Z",
+        "pushed_at": "2026-10-30T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/css-playground"
+      }
+    },
+    "GET /repos/asha-dev/css-playground/languages": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "CSS": 3900,
+        "HTML": 1200
+      }
+    },
+    "GET /repos/asha-dev/css-playground/commits?per_page=100": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "sha": "cf3fd577a9f04a999ef8943a4c1d4bc4ac21471c",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-04-01T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-04-01T12:00:00Z"
+            },
+            "message": "Initial"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/cf3fd577a9f04a999ef8943a4c1d4bc4ac21471c"
+        },
+        {
+          "sha": "3c46370de109f8c3f42fe6d44ee0cf6214eb2f43",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-04-02T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-04-02T12:00:00Z"
+            },
+            "message": "Add grid demo"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/3c46370de109f8c3f42fe6d44ee0cf6214eb2f43"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/css-playground/contents/": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "type": "file",
+          "sha": "a4ad07ece1e16f47b54f4afb5bade845943d9624"
+        },
+        {
+          "name": "index.html",
+          "path": "index.html",
+          "type": "file",
+          "sha": "64af0f1c4d6ea4342d8ab0afeb9ba361aa43d6fa"
+        },
+        {
+          "name": "grid.css",
+          "path": "grid.css",
+          "type": "file",
+          "sha": "2bd6639306ed316892910858aaf715089e873e50"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/css-playground/contents/tests": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    },
+    "GET /repos/asha-dev/css-playground/contents/.github/workflows": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    },
+    "GET /repos/asha-dev/css-playground/actions/runs": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "total_count": 0,
+        "workflow_runs": []
+      }
+    },
+    "GET /repos/asha-dev/css-playground/releases": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/asha-dev/css-playground/readme": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "encoding": "none",
+        "text": "# css-playground\n"
+      }
+    },
+    "GET /repos/asha-dev/ml-notebooks": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/ml-notebooks/languages": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/ml-notebooks/commits?per_page=100": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/ml-notebooks/contents/": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/ml-notebooks/contents/tests": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/ml-notebooks/contents/.github/workflows": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/ml-notebooks/actions/runs": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/ml-notebooks/releases": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/ml-notebooks/readme": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/dotfiles-tools": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/dotfiles-tools/languages": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/dotfiles-tools/commits?per_page=100": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/dotfiles-tools/contents/": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/dotfiles-tools/contents/tests": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/dotfiles-tools/contents/.github/workflows": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/dotfiles-tools/actions/runs": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/dotfiles-tools/releases": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/dotfiles-tools/readme": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/game-jam-2025": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/game-jam-2025/languages": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/game-jam-2025/commits?per_page=100": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/game-jam-2025/contents/": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/game-jam-2025/contents/tests": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/game-jam-2025/contents/.github/workflows": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/game-jam-2025/actions/runs": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/game-jam-2025/releases": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    },
+    "GET /repos/asha-dev/game-jam-2025/readme": {
+      "status": 403,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": "1795168800",
+        "retry-after": "2400"
+      },
+      "body": {
+        "message": "API rate limit exceeded for 203.0.113.7. (But here's the good news: Authenticated requests get a higher rate limit.)",
+        "documentation_url": "https://api.github.invalid/docs/rate-limit"
+      }
+    }
+  }
+}

@@ -1,0 +1,483 @@
+{
+  "_fixture": "FICTIONAL. Every login, id, repo, SHA and e-mail below is invented; the .invalid TLD never resolves.",
+  "scenario": "Own Rust CLI: 9 commits by asha-dev, tests/ with 2 files, 3 published releases (v0.9.0, v1.0.0, v1.1.0) authored by asha-dev, NO CI workflow and no runs.",
+  "now": "2026-11-20T09:00:00Z",
+  "api_base": "https://api.github.invalid",
+  "responses": {
+    "GET /users/asha-dev": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "login": "asha-dev",
+        "id": 480001,
+        "type": "User",
+        "name": "Asha Dev",
+        "created_at": "2022-04-02T10:00:00Z",
+        "public_repos": 4,
+        "followers": 4,
+        "html_url": "https://github.invalid/asha-dev"
+      }
+    },
+    "GET /repos/asha-dev/logtail-cli": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 10610983,
+        "name": "logtail-cli",
+        "full_name": "asha-dev/logtail-cli",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "Rust",
+        "default_branch": "main",
+        "created_at": "2025-03-01T10:00:00Z",
+        "pushed_at": "2026-10-30T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/logtail-cli"
+      }
+    },
+    "GET /repos/asha-dev/logtail-cli/languages": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "Rust": 33400
+      }
+    },
+    "GET /repos/asha-dev/logtail-cli/commits?per_page=100": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "sha": "7ddd9c587075180dc9fde88e2e72df64b443e9e9",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-01T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-01T12:00:00Z"
+            },
+            "message": "Initial"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/7ddd9c587075180dc9fde88e2e72df64b443e9e9"
+        },
+        {
+          "sha": "fb0ce6932bf87e66f175d0803f2d1ac0618e2b9f",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-02T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-02T12:00:00Z"
+            },
+            "message": "Add follow mode"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/fb0ce6932bf87e66f175d0803f2d1ac0618e2b9f"
+        },
+        {
+          "sha": "1f65ab1bf7d6502b04662305020ad98daf51ac4b",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-03T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-03T12:00:00Z"
+            },
+            "message": "Add filter flag"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/1f65ab1bf7d6502b04662305020ad98daf51ac4b"
+        },
+        {
+          "sha": "04e97e26cce3201f0b4af085e6077c5ab2aec090",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-04T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-04T12:00:00Z"
+            },
+            "message": "Add tests"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/04e97e26cce3201f0b4af085e6077c5ab2aec090"
+        },
+        {
+          "sha": "1f3d272d105a20550a3b8cafc5291f9319816618",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-05T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-05T12:00:00Z"
+            },
+            "message": "Release 0.9"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/1f3d272d105a20550a3b8cafc5291f9319816618"
+        },
+        {
+          "sha": "74a8157949064aa99b78cd1427ff6ed5b582b2c5",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-06T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-06T12:00:00Z"
+            },
+            "message": "Add json output"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/74a8157949064aa99b78cd1427ff6ed5b582b2c5"
+        },
+        {
+          "sha": "46e6bec7a13053f5134399c95e6a85d188c90d07",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-07T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-07T12:00:00Z"
+            },
+            "message": "Release 1.0"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/46e6bec7a13053f5134399c95e6a85d188c90d07"
+        },
+        {
+          "sha": "2cd0bbe4b25bd42710b5aa3fb8151ecb7a90a7af",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-08T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-08T12:00:00Z"
+            },
+            "message": "Fix rotate bug"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/2cd0bbe4b25bd42710b5aa3fb8151ecb7a90a7af"
+        },
+        {
+          "sha": "0d1764f9ae0c9187dcffc1ed12b6ad9eabf58e71",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-09T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-03-09T12:00:00Z"
+            },
+            "message": "Release 1.1"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/0d1764f9ae0c9187dcffc1ed12b6ad9eabf58e71"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/logtail-cli/contents/": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "type": "file",
+          "sha": "656a22aecde6a6c96381e99cfe050580cd84195e"
+        },
+        {
+          "name": "Cargo.toml",
+          "path": "Cargo.toml",
+          "type": "file",
+          "sha": "c3a15d57c66a5717969300b3589f9966be748910"
+        },
+        {
+          "name": "src",
+          "path": "src",
+          "type": "dir",
+          "sha": "5a6e1498edb359657d644016aa2143b9205dc111"
+        },
+        {
+          "name": "tests",
+          "path": "tests",
+          "type": "dir",
+          "sha": "d82612d7441558b410f44d348aaa6f2668355ad1"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/logtail-cli/contents/tests": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "follow.rs",
+          "path": "tests/follow.rs",
+          "type": "file",
+          "sha": "6d5247a2fc2cc360f396aa30290b7d0d0f377620"
+        },
+        {
+          "name": "filter.rs",
+          "path": "tests/filter.rs",
+          "type": "file",
+          "sha": "1a12f3348dc053b815aa0c9cb3282b4cae1ee944"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/logtail-cli/contents/.github/workflows": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    },
+    "GET /repos/asha-dev/logtail-cli/actions/runs": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "total_count": 0,
+        "workflow_runs": []
+      }
+    },
+    "GET /repos/asha-dev/logtail-cli/releases": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "id": 1,
+          "tag_name": "v0.9.0",
+          "name": "v0.9.0",
+          "draft": false,
+          "prerelease": false,
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "published_at": "2026-03-05T10:00:00Z",
+          "assets": [
+            {
+              "name": "logtail-v0.9.0-linux-amd64.tar.gz",
+              "download_count": 12
+            }
+          ],
+          "html_url": "https://github.invalid/asha-dev/logtail-cli/releases/tag/v0.9.0"
+        },
+        {
+          "id": 1,
+          "tag_name": "v1.0.0",
+          "name": "v1.0.0",
+          "draft": false,
+          "prerelease": false,
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "published_at": "2026-03-07T10:00:00Z",
+          "assets": [
+            {
+              "name": "logtail-v1.0.0-linux-amd64.tar.gz",
+              "download_count": 12
+            }
+          ],
+          "html_url": "https://github.invalid/asha-dev/logtail-cli/releases/tag/v1.0.0"
+        },
+        {
+          "id": 1,
+          "tag_name": "v1.1.0",
+          "name": "v1.1.0",
+          "draft": false,
+          "prerelease": false,
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "published_at": "2026-03-09T10:00:00Z",
+          "assets": [
+            {
+              "name": "logtail-v1.1.0-linux-amd64.tar.gz",
+              "download_count": 12
+            }
+          ],
+          "html_url": "https://github.invalid/asha-dev/logtail-cli/releases/tag/v1.1.0"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/logtail-cli/readme": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "encoding": "none",
+        "text": "# logtail-cli\nTail logs.\n"
+      }
+    }
+  }
+}

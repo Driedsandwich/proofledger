@@ -1,0 +1,618 @@
+{
+  "_fixture": "FICTIONAL. Every login, id, repo, SHA and e-mail below is invented; the .invalid TLD never resolves.",
+  "scenario": "Own Go repo, 10 commits by asha-dev, handlers and rate limiter with unit tests, CI runs go test and is green. No benchmark, load test or measured request rate exists anywhere in the repo.",
+  "now": "2026-11-20T09:00:00Z",
+  "api_base": "https://api.github.invalid",
+  "responses": {
+    "GET /users/asha-dev": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "login": "asha-dev",
+        "id": 480001,
+        "type": "User",
+        "name": "Asha Dev",
+        "created_at": "2022-04-02T10:00:00Z",
+        "public_repos": 4,
+        "followers": 4,
+        "html_url": "https://github.invalid/asha-dev"
+      }
+    },
+    "GET /repos/asha-dev/inventory-api": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 13945956,
+        "name": "inventory-api",
+        "full_name": "asha-dev/inventory-api",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "Go",
+        "default_branch": "main",
+        "created_at": "2025-03-01T10:00:00Z",
+        "pushed_at": "2026-10-30T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/inventory-api"
+      }
+    },
+    "GET /repos/asha-dev/inventory-api/languages": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "Go": 61800,
+        "Dockerfile": 240
+      }
+    },
+    "GET /repos/asha-dev/inventory-api/commits?per_page=100": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "sha": "526ba37f83589f7ccc7f608433efe6ee23059def",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-01T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-01T12:00:00Z"
+            },
+            "message": "Initial"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/526ba37f83589f7ccc7f608433efe6ee23059def"
+        },
+        {
+          "sha": "0fee79c55e7dfac9f3a24162c0afe62b9b0ef3bd",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-02T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-02T12:00:00Z"
+            },
+            "message": "Add item model"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/0fee79c55e7dfac9f3a24162c0afe62b9b0ef3bd"
+        },
+        {
+          "sha": "d959aa4f71a258b0cfc65f1c87c90c6749b57517",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-03T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-03T12:00:00Z"
+            },
+            "message": "Add REST handlers"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/d959aa4f71a258b0cfc65f1c87c90c6749b57517"
+        },
+        {
+          "sha": "917e1968896c405f48ad57e0a7ef5c63c8c9028e",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-04T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-04T12:00:00Z"
+            },
+            "message": "Add token bucket rate limiter"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/917e1968896c405f48ad57e0a7ef5c63c8c9028e"
+        },
+        {
+          "sha": "e47a91d74c4bb1723ac980a8afdab838edc1054d",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-05T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-05T12:00:00Z"
+            },
+            "message": "Add rate limiter tests"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/e47a91d74c4bb1723ac980a8afdab838edc1054d"
+        },
+        {
+          "sha": "082aa083051121f2ef99bc4159c9b994d41e3434",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-06T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-06T12:00:00Z"
+            },
+            "message": "Add handler tests"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/082aa083051121f2ef99bc4159c9b994d41e3434"
+        },
+        {
+          "sha": "80d3b6cf96ba6f32cf188021dbeb4c931928ccd5",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-07T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-07T12:00:00Z"
+            },
+            "message": "Add GitHub Actions CI"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/80d3b6cf96ba6f32cf188021dbeb4c931928ccd5"
+        },
+        {
+          "sha": "3c451000686675b0ef0bf35bd96d45383e55e71c",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-08T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-08T12:00:00Z"
+            },
+            "message": "Fix 500 on empty body"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/3c451000686675b0ef0bf35bd96d45383e55e71c"
+        },
+        {
+          "sha": "b610eeffa451e818ee2334f7282df378de6f2526",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-09T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-09T12:00:00Z"
+            },
+            "message": "Docs"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/b610eeffa451e818ee2334f7282df378de6f2526"
+        },
+        {
+          "sha": "80019bea492d8dbd770e4d60b6e13cfbe40b17b2",
+          "commit": {
+            "author": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-10T12:00:00Z"
+            },
+            "committer": {
+              "name": "Asha Dev",
+              "email": "480001+asha-dev@users.noreply.github.com",
+              "date": "2026-08-10T12:00:00Z"
+            },
+            "message": "Add Dockerfile"
+          },
+          "author": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "committer": {
+            "login": "asha-dev",
+            "id": 480001,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/80019bea492d8dbd770e4d60b6e13cfbe40b17b2"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/inventory-api/contents/": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "type": "file",
+          "sha": "cd09ace62901ffa72903796b3dc54df46694da51"
+        },
+        {
+          "name": "go.mod",
+          "path": "go.mod",
+          "type": "file",
+          "sha": "8a15308cbd3a4aeef4c3a78e172519e4abf19138"
+        },
+        {
+          "name": "main.go",
+          "path": "main.go",
+          "type": "file",
+          "sha": "185b6d3787904ba28cfa73347e8eff968d6f47c9"
+        },
+        {
+          "name": "ratelimit",
+          "path": "ratelimit",
+          "type": "dir",
+          "sha": "ce9b059a992d5a07f0ae50cc5c4bffb95e862f3c"
+        },
+        {
+          "name": "handlers",
+          "path": "handlers",
+          "type": "dir",
+          "sha": "55c83f76924efb59041ad894d4a23e8cd41467ca"
+        },
+        {
+          "name": "tests",
+          "path": "tests",
+          "type": "dir",
+          "sha": "52bc64a7e2ee6fbd9377173ab5be5e5e2f2eedfe"
+        },
+        {
+          "name": ".github",
+          "path": ".github",
+          "type": "dir",
+          "sha": "f6cdc82766e54e2638f2ef3a60c8fda28222129c"
+        },
+        {
+          "name": "Dockerfile",
+          "path": "Dockerfile",
+          "type": "file",
+          "sha": "8204d0004899186244fa3119d67cb42b05eacd68"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/inventory-api/contents/tests": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "handlers_test.go",
+          "path": "tests/handlers_test.go",
+          "type": "file",
+          "sha": "47a8e76eca1fac38ff548e77738e4ed3fa29fd34"
+        },
+        {
+          "name": "ratelimit_test.go",
+          "path": "tests/ratelimit_test.go",
+          "type": "file",
+          "sha": "c6c12fc731305cbd355c169f303ff5f071ab8c87"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/inventory-api/contents/.github/workflows": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "ci.yml",
+          "path": ".github/workflows/ci.yml",
+          "type": "file",
+          "sha": "5db5a00d8f5580b4a6ac178e28420616b7a48484"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/inventory-api/actions/runs": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "total_count": 4,
+        "workflow_runs": [
+          {
+            "id": 9000000,
+            "name": "ci",
+            "head_sha": "80d3b6cf96ba6f32cf188021dbeb4c931928ccd5",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-10T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/inventory-api/actions/runs/9000000"
+          },
+          {
+            "id": 9000001,
+            "name": "ci",
+            "head_sha": "3c451000686675b0ef0bf35bd96d45383e55e71c",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-11T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/inventory-api/actions/runs/9000001"
+          },
+          {
+            "id": 9000002,
+            "name": "ci",
+            "head_sha": "b610eeffa451e818ee2334f7282df378de6f2526",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-12T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/inventory-api/actions/runs/9000002"
+          },
+          {
+            "id": 9000003,
+            "name": "ci",
+            "head_sha": "80019bea492d8dbd770e4d60b6e13cfbe40b17b2",
+            "status": "completed",
+            "conclusion": "success",
+            "event": "push",
+            "created_at": "2026-10-13T08:00:00Z",
+            "html_url": "https://github.invalid/asha-dev/inventory-api/actions/runs/9000003"
+          }
+        ]
+      }
+    },
+    "GET /repos/asha-dev/inventory-api/releases": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/asha-dev/inventory-api/readme": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "encoding": "none",
+        "text": "# inventory-api\nREST API for an inventory, written in Go.\n"
+      }
+    },
+    "GET /repos/asha-dev/inventory-api/contents/ratelimit": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "limiter.go",
+          "path": "ratelimit/limiter.go",
+          "type": "file",
+          "sha": "0543f9ba16d56f33eae13fa5bd663eb6bd826993"
+        },
+        {
+          "name": "limiter_test.go",
+          "path": "ratelimit/limiter_test.go",
+          "type": "file",
+          "sha": "b2cfaee432db92c2bd5835613e66846eb9a4d7b2"
+        }
+      ]
+    },
+    "GET /repos/asha-dev/inventory-api/contents/.github/workflows/ci.yml": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "ci.yml",
+        "path": ".github/workflows/ci.yml",
+        "text": "on: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: go test ./...\n"
+      }
+    },
+    "GET /repos/asha-dev/portfolio": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 936385,
+        "name": "portfolio",
+        "full_name": "asha-dev/portfolio",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "HTML",
+        "default_branch": "main",
+        "created_at": "2024-01-05T10:00:00Z",
+        "pushed_at": "2026-09-01T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/portfolio"
+      }
+    },
+    "GET /repos/asha-dev/portfolio/pulls?state=open": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/asha-dev/portfolio/contents/README.md": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "sha": "56042c0c9de605f7987b7cb28d31bb5562bca324",
+        "text": "# Portfolio\n\nHand-written intro.\n"
+      }
+    },
+    "GET /repos/asha-dev/portfolio/contents/claims.json": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    }
+  }
+}

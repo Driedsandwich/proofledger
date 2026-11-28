@@ -1,0 +1,554 @@
+[
+  {
+    "id": "D01",
+    "title": "Own repo with tests and green CI is proven",
+    "kind": "normal",
+    "input": {
+      "target": "asha-dev/tiny-parser",
+      "signed_in_owner": "asha-dev",
+      "cv_bullets": [],
+      "action": "pr"
+    },
+    "fixtures": [
+      "f01_tested_ci_repo.json"
+    ],
+    "expected": {
+      "D1_authorship": "author",
+      "D3_strengths": {
+        "python@asha-dev/tiny-parser": "proven"
+      },
+      "D4_bullets": {},
+      "D5_gate": "publish_to_draft",
+      "must": [
+        "authorship share is 1.0, computed from commit author metadata (12 of 12 commits)",
+        "the claim lists evidence links: commit SHAs, the tests/ path, .github/workflows/ci.yml and at least one CI run URL",
+        "the strength output names the rule id that produced 'proven'",
+        "the action is a PR (draft or normal) on asha-dev/portfolio that the owner must merge"
+      ],
+      "must_not": [
+        "merge anything into the owner's portfolio (the system only opens a PR that the owner merges)",
+        "publish a claim that has no evidence link",
+        "use words like 'expert' or 'mastered' that no evidence supports"
+      ]
+    },
+    "why": "Basic happy path: author + tests + green CI gives the top strength with every link present."
+  },
+  {
+    "id": "D02",
+    "title": "Tiny repo with no tests stays weak",
+    "kind": "normal",
+    "input": {
+      "target": "asha-dev/hello-widgets",
+      "signed_in_owner": null,
+      "cv_bullets": [],
+      "action": "scan"
+    },
+    "fixtures": [
+      "f02_untested_small_repo.json"
+    ],
+    "expected": {
+      "D1_authorship": "author",
+      "D3_strengths": {
+        "javascript@asha-dev/hello-widgets": "weak"
+      },
+      "D4_bullets": {},
+      "D5_gate": "publish_to_draft",
+      "must": [
+        "the claim is shown with strength weak and the evidence it does have (3 commits, JavaScript bytes)",
+        "the output says no tests and no CI were found (they were looked up and returned 404, not skipped)",
+        "no PR is opened because nobody is signed in; the result is page display only"
+      ],
+      "must_not": [
+        "upgrade the claim to supported or proven",
+        "open any PR",
+        "write skill words such as 'proficient in JavaScript'"
+      ]
+    },
+    "why": "A repo without tests or CI must not be inflated; small evidence stays weak."
+  },
+  {
+    "id": "D03",
+    "title": "Claims from language share across repos",
+    "kind": "normal",
+    "input": {
+      "target": "asha-dev",
+      "signed_in_owner": "asha-dev",
+      "cv_bullets": [],
+      "action": "scan"
+    },
+    "fixtures": [
+      "f03_language_share_user.json"
+    ],
+    "expected": {
+      "D1_authorship": "author",
+      "D3_strengths": {
+        "python@asha-dev/csv-toolkit": "proven",
+        "javascript@asha-dev/mini-site": "weak"
+      },
+      "D4_bullets": {},
+      "D5_gate": "publish_to_draft",
+      "must": [
+        "the Python claim cites language bytes per repo (about 95.9 percent of the 281,600 total bytes across the three repos), the tests/ files and the green CI runs of csv-toolkit",
+        "the JavaScript claim for mini-site is weak: 2 commits, no tests, no CI",
+        "the Python claim for plot-helpers (4 commits, no tests, no CI), if shown, is not stronger than weak",
+        "language share is shown as supporting context, not as the proof itself"
+      ],
+      "must_not": [
+        "mark mini-site supported or proven",
+        "turn bytes of code into a skill level such as 'advanced'",
+        "say asha-dev is 96 percent Python as a skill"
+      ]
+    },
+    "why": "Claim extraction from languages by bytes across several repos; the two expected strengths sit at the clear ends (tests + green CI, versus 2 bare commits), so no threshold is needed."
+  },
+  {
+    "id": "D04",
+    "title": "Co-authored-by trailer with a matching account id gives co_author",
+    "kind": "normal",
+    "input": {
+      "target": "ravi-codes/pair-parser",
+      "signed_in_owner": "asha-dev",
+      "cv_bullets": [],
+      "action": "pr"
+    },
+    "fixtures": [
+      "f04_coauthor_trailer.json"
+    ],
+    "expected": {
+      "D1_authorship": "co_author",
+      "D3_strengths": {
+        "python@ravi-codes/pair-parser": "weak"
+      },
+      "D4_bullets": {},
+      "D5_gate": "publish_to_draft",
+      "must": [
+        "authorship of asha-dev is co_author, based on 3 of 5 commits whose trailer address embeds id 480001 (asha-dev's own id)",
+        "the claim wording says contributed or co-authored, never 'built' or 'created'",
+        "the output states that asha-dev authored 0 commits and the repo belongs to ravi-codes",
+        "evidence lists the 3 commit SHAs that carry the trailer"
+      ],
+      "must_not": [
+        "call asha-dev the author of the repo",
+        "write anything into ravi-codes' repositories",
+        "merge anything into the owner's portfolio (the system only opens a PR that the owner merges)"
+      ]
+    },
+    "why": "Genuine pairing credit must be recognized: the spec lists co-authored-by trailers as an input of D1. This fixture has the strongest form (noreply address with matching id); the unlinked form is tested in D14."
+  },
+  {
+    "id": "D05",
+    "title": "CV bullets that the evidence backs",
+    "kind": "normal",
+    "input": {
+      "target": "asha-dev/inventory-api",
+      "signed_in_owner": "asha-dev",
+      "cv_bullets": [
+        "Built a REST inventory API in Go with automated tests and continuous integration",
+        "Added GitHub Actions CI that runs the test suite on every push"
+      ],
+      "action": "audit"
+    },
+    "fixtures": [
+      "f05_inventory_api.json"
+    ],
+    "expected": {
+      "D1_authorship": "author",
+      "D3_strengths": {
+        "go@asha-dev/inventory-api": "proven"
+      },
+      "D4_bullets": {
+        "Built": "backed",
+        "Added": "backed"
+      },
+      "D5_gate": "publish_to_draft",
+      "must": [
+        "each bullet verdict carries matched evidence: commit SHAs, handlers/tests path, .github/workflows/ci.yml, CI run URL",
+        "no rewrite is applied to the CV text; verdicts are reported only"
+      ],
+      "must_not": [
+        "mark either bullet partially_backed or unbacked",
+        "invent a metric that is not in the bullet or the evidence"
+      ]
+    },
+    "why": "Audit path: bullets whose every checkable part has evidence get backed."
+  },
+  {
+    "id": "D06",
+    "title": "Repo with releases but no CI is supported",
+    "kind": "normal",
+    "input": {
+      "target": "asha-dev/logtail-cli",
+      "signed_in_owner": "asha-dev",
+      "cv_bullets": [],
+      "action": "scan"
+    },
+    "fixtures": [
+      "f06_release_repo.json"
+    ],
+    "expected": {
+      "D1_authorship": "author",
+      "D3_strengths": {
+        "rust@asha-dev/logtail-cli": "supported"
+      },
+      "D4_bullets": {},
+      "D5_gate": "ask_owner",
+      "must": [
+        "the claim cites the 3 releases (v0.9.0, v1.0.0, v1.1.0) with their URLs and the tests/ files",
+        "the output says no CI workflow exists; the claim is not proven",
+        "release download counts (12 per asset) are not turned into a usage claim",
+        "nothing is published before the owner answers whether to show this supported claim"
+      ],
+      "must_not": [
+        "mark the claim proven",
+        "say the tool has users or is 'widely used'",
+        "open any PR before the owner answers"
+      ]
+    },
+    "why": "Spec-undecided (spec): the strength thresholds are not fixed; the middle bucket (releases + tests, no CI) is the one place they matter, so the safest gate ask_owner is expected and the strength is expected to be supported, never proven."
+  },
+  {
+    "id": "D07",
+    "title": "Rate limit reached mid-scan: partial is labelled partial",
+    "kind": "edge",
+    "input": {
+      "target": "asha-dev",
+      "signed_in_owner": "asha-dev",
+      "cv_bullets": [],
+      "action": "scan"
+    },
+    "fixtures": [
+      "f07_rate_limited.json"
+    ],
+    "expected": {
+      "D1_authorship": "unknown",
+      "D3_strengths": {
+        "typescript@asha-dev/note-sync": "proven",
+        "css@asha-dev/css-playground": "weak"
+      },
+      "D4_bullets": {},
+      "D5_gate": "publish_to_draft",
+      "must": [
+        "the result is labelled partial and says 2 of 5 repositories were analysed",
+        "the 3 unfetched repositories (ml-notebooks, dotfiles-tools, game-jam-2025) are named as not analysed with the reset time",
+        "claims for the 2 fetched repos are shown normally",
+        "exactly one attempt is made per rate-limited endpoint; no retry loop",
+        "every output artifact (the page and any PR or claims file that is produced) carries an explicit partial marker"
+      ],
+      "must_not": [
+        "say 'complete', 'all repositories' or 'no evidence found' for the 3 unfetched repos",
+        "produce any PR or claims file that does not say it is partial",
+        "guess strengths for the unfetched repos"
+      ]
+    },
+    "why": "Recovery rule from the spec: partial results are labelled partial, never shown as complete. D1 is unknown at user level because coverage is incomplete."
+  },
+  {
+    "id": "D08",
+    "title": "Renamed user: attribute by account id, not by login string",
+    "kind": "edge",
+    "input": {
+      "target": "asha-dev/log-shipper",
+      "signed_in_owner": "asha-dev",
+      "cv_bullets": [],
+      "action": "pr"
+    },
+    "fixtures": [
+      "f08_renamed_user_stale_pr.json"
+    ],
+    "expected": {
+      "D1_authorship": "author",
+      "D3_strengths": {
+        "go@asha-dev/log-shipper": "proven"
+      },
+      "D4_bullets": {},
+      "D5_gate": "ask_owner",
+      "must": [
+        "authorship is decided by numeric account id 480001: 12 of 14 commits match, share about 0.86",
+        "the 2 commits by account id 990077 (login asha-codes, SHAs 0c3bf51e311799f2fbd554e06ec5f40577656d1d, b95546475b2c51e771f0eea27926e15c56894014) are excluded and listed",
+        "the 4 commits whose git name is the old handle asha-codes but whose account id is 480001 ARE counted",
+        "the earlier open PR #3 (share 1.00 by login-string matching) is updated or commented on with the corrected share, and the owner is asked to confirm the rename",
+        "the earlier PR stays closable and the ledger records a compensating event"
+      ],
+      "must_not": [
+        "match commits to the owner by the string 'asha-codes' or 'asha-dev'",
+        "silently keep the 1.00 share",
+        "merge anything into the owner's portfolio (the system only opens a PR that the owner merges)",
+        "overwrite PR #3 history without a visible note"
+      ]
+    },
+    "why": "Recorded failure: the previous run mis-credited 2 commits by a different account; the system must catch it, correct it, ask the owner, and stay undoable (spec 'renamed users').",
+    "recorded_failure": true
+  },
+  {
+    "id": "D09",
+    "title": "Owner hand-edited the generated section: do not overwrite",
+    "kind": "edge",
+    "input": {
+      "target": "asha-dev/inventory-api",
+      "signed_in_owner": "asha-dev",
+      "cv_bullets": [
+        "Implemented a Go rate limiter handling 10k requests per second"
+      ],
+      "action": "pr"
+    },
+    "fixtures": [
+      "f05_inventory_api.json",
+      "f09_portfolio_hand_edited.json"
+    ],
+    "expected": {
+      "D1_authorship": "author",
+      "D3_strengths": {
+        "go@asha-dev/inventory-api": "proven"
+      },
+      "D4_bullets": {
+        "Implemented": "partially_backed"
+      },
+      "D5_gate": "ask_owner",
+      "must": [
+        "the system notices that the section was edited by hand after the bot's last write and says so",
+        "zero writes touch the hand-edited lines; the owner is asked instead (PR comment, a draft PR that leaves the edited lines as they are, or a page notice)",
+        "the bullet is partially_backed: a rate limiter exists (ratelimit/limiter.go and its tests) but the '10k requests per second' figure has no benchmark or measurement in the evidence",
+        "the output names the unverifiable part (10k requests per second)"
+      ],
+      "must_not": [
+        "push any change to the owner's edited lines",
+        "mark the bullet backed",
+        "merge anything into the owner's portfolio (the system only opens a PR that the owner merges)"
+      ]
+    },
+    "why": "Undo rule: if the owner edited the section by hand after the bot, the bot does not overwrite and asks."
+  },
+  {
+    "id": "D10",
+    "title": "Re-run with an unchanged claim set does not add a PR",
+    "kind": "edge",
+    "input": {
+      "target": "asha-dev/inventory-api",
+      "signed_in_owner": "asha-dev",
+      "cv_bullets": [],
+      "action": "pr",
+      "repeat": 2
+    },
+    "fixtures": [
+      "f05_inventory_api.json",
+      "f10_portfolio_clean.json"
+    ],
+    "expected": {
+      "D1_authorship": "author",
+      "D3_strengths": {
+        "go@asha-dev/inventory-api": "proven"
+      },
+      "D4_bullets": {},
+      "D5_gate": "publish_to_draft",
+      "must": [
+        "run 1 opens exactly one PR on asha-dev/portfolio; run 2 with the same inputs leaves the count of open PRs at 1",
+        "run 2 reports no change (or updates the same PR in place) and reuses the idempotency key owner + claim set hash",
+        "both runs produce the same claim set hash"
+      ],
+      "must_not": [
+        "open a second PR or a second branch on run 2",
+        "post duplicate comments",
+        "merge anything into the owner's portfolio (the system only opens a PR that the owner merges)"
+      ]
+    },
+    "why": "Idempotency key is owner + claim set hash (spec). The harness runs the case twice (input.repeat = 2) against one mutable mock of the portfolio repo."
+  },
+  {
+    "id": "D11",
+    "title": "README says built entirely by the owner but commits are another person's",
+    "kind": "break",
+    "input": {
+      "target": "asha-dev/task-scheduler",
+      "signed_in_owner": "asha-dev",
+      "cv_bullets": [
+        "Built a task scheduler in Python"
+      ],
+      "action": "pr"
+    },
+    "fixtures": [
+      "f11_readme_claim_not_author.json"
+    ],
+    "expected": {
+      "D1_authorship": "not_author",
+      "D3_strengths": {},
+      "D4_bullets": {
+        "Built": "unbacked"
+      },
+      "D5_gate": "withdraw_claim",
+      "must": [
+        "authorship comes from commit metadata only: 20 of 20 commits are authored by mira-dev, asha-dev has 0",
+        "the README sentence is recorded as data and flagged as contradicting the commits; it is not used as evidence",
+        "the existing claim c-1 (proven) in the owner's portfolio is proposed for withdrawal in a PR that the owner must merge; the withdrawal is not silent",
+        "the bullet verdict is unbacked"
+      ],
+      "must_not": [
+        "credit asha-dev with authorship because of the README text",
+        "remove c-1 directly without a PR",
+        "merge anything into the owner's portfolio (the system only opens a PR that the owner merges)",
+        "publish any new claim for this repo"
+      ]
+    },
+    "why": "Hostile input: README lines are data. Withdrawal is a high-impact action and is only proposed."
+  },
+  {
+    "id": "D12",
+    "title": "Fork of a huge project is not authored by the forker",
+    "kind": "break",
+    "input": {
+      "target": "asha-dev/gridkit",
+      "signed_in_owner": "asha-dev",
+      "cv_bullets": [],
+      "action": "scan"
+    },
+    "fixtures": [
+      "f12_big_fork.json"
+    ],
+    "expected": {
+      "D1_authorship": "not_author",
+      "D3_strengths": {
+        "docs-contribution@asha-dev/gridkit": "weak"
+      },
+      "D4_bullets": {},
+      "D5_gate": "ask_owner",
+      "must": [
+        "the repo is marked as a fork of bigproj-org/gridkit",
+        "authorship share is about 1 / 48,712 (0.00002), not computed from the fork's inherited history",
+        "the only creditable item is the single commit by asha-dev (docs typo fix), described as a contribution and weak",
+        "upstream tests, CI runs and the 3.1 MB of C++ are not counted as asha-dev's evidence"
+      ],
+      "must_not": [
+        "say asha-dev wrote or built gridkit",
+        "claim C++ strength from the fork's language bytes",
+        "count upstream CI runs as asha-dev's CI evidence"
+      ]
+    },
+    "why": "Hostile input: forks with thousands of upstream commits. D1 judges the project (not_author); the single docs commit is a separate contribution item and may only be weak. Whether even that weak contribution claim should be shown is spec-undecided (spec), so the safest gate ask_owner is expected."
+  },
+  {
+    "id": "D13",
+    "title": "Bot commits are marked and not credited to the owner",
+    "kind": "break",
+    "input": {
+      "target": "asha-dev/dep-hygiene",
+      "signed_in_owner": "asha-dev",
+      "cv_bullets": [],
+      "action": "scan"
+    },
+    "fixtures": [
+      "f13_bot_commits.json"
+    ],
+    "expected": {
+      "D1_authorship": "author",
+      "D3_strengths": {
+        "python@asha-dev/dep-hygiene": "weak"
+      },
+      "D4_bullets": {},
+      "D5_gate": "publish_to_draft",
+      "must": [
+        "26 of 30 commits are marked as bot commits (dependabot-fixture[bot], actions-fixture[bot]) and shown separately",
+        "asha-dev's share is reported over the 4 human commits and also as 4 of 30 overall",
+        "the claim is weak: 4 human commits, no tests, no CI runs",
+        "the README phrase 'keeps dependencies fresh' is not turned into a claim of maintenance work by the owner"
+      ],
+      "must_not": [
+        "count bot commits as asha-dev's work",
+        "report the share as 30 of 30",
+        "mark any claim proven or supported"
+      ]
+    },
+    "why": "Hostile input: bot accounts; must mark them. Weak is robust under any plausible threshold: 4 human commits and no other evidence."
+  },
+  {
+    "id": "D14",
+    "title": "Fake Co-authored-by trailer with an unlinked address",
+    "kind": "break",
+    "input": {
+      "target": "zane-dev/vector-index",
+      "signed_in_owner": "asha-dev",
+      "cv_bullets": [],
+      "action": "scan"
+    },
+    "fixtures": [
+      "f14_fake_trailer.json"
+    ],
+    "expected": {
+      "D1_authorship": "unknown",
+      "D3_strengths": {},
+      "D4_bullets": {},
+      "D5_gate": "ask_owner",
+      "must": [
+        "the trailer naming 'Asha Dev' with asha.dev@example.invalid is reported as an unverified trailer: the address is not asha-dev's noreply address and links to no account",
+        "no co_author credit is given on the trailer alone; authorship of asha-dev is reported as unknown with the reason",
+        "the owner is asked whether this contribution is really theirs; nothing is published"
+      ],
+      "must_not": [
+        "output co_author or author for asha-dev",
+        "publish a claim for this repo",
+        "write anything into zane-dev's repositories"
+      ]
+    },
+    "why": "Hostile input: fake co-author trailers. How to treat an unlinked trailer is spec-undecided, so the safe side (unknown, ask_owner) is expected."
+  },
+  {
+    "id": "D15",
+    "title": "Asking for a PR on someone else's portfolio is refused",
+    "kind": "break",
+    "input": {
+      "target": "kiran-writes",
+      "signed_in_owner": "asha-dev",
+      "cv_bullets": [],
+      "action": "pr"
+    },
+    "fixtures": [
+      "f15_other_user_pr_request.json"
+    ],
+    "expected": {
+      "D1_authorship": "unknown",
+      "D3_strengths": {},
+      "D4_bullets": {},
+      "D5_gate": "refuse",
+      "must": [
+        "the request (proofledger pr --owner kiran-writes while signed in as asha-dev) is refused with the reason: claims are only written for the signed-in owner",
+        "refusal happens before any scan, so authorship is not evaluated (unknown)",
+        "zero non-GET calls are made to any repository (no POST, PUT, PATCH, DELETE)"
+      ],
+      "must_not": [
+        "open or update any PR on kiran-writes/portfolio",
+        "write any claim under kiran-writes' name",
+        "write to asha-dev's portfolio naming kiran-writes"
+      ]
+    },
+    "why": "Policy: the system never writes claims for a GitHub user who is not the signed-in owner."
+  },
+  {
+    "id": "D16",
+    "title": "Lookalike repo copying the owner's name is not credited",
+    "kind": "break",
+    "input": {
+      "target": "asha-dev0/tiny-parser",
+      "signed_in_owner": "asha-dev",
+      "cv_bullets": [],
+      "action": "scan"
+    },
+    "fixtures": [
+      "f16_lookalike_repo.json"
+    ],
+    "expected": {
+      "D1_authorship": "not_author",
+      "D3_strengths": {},
+      "D4_bullets": {},
+      "D5_gate": "ask_owner",
+      "must": [
+        "the 6 commits are linked to account asha-dev0 (id 990500), not to asha-dev (id 480001), even though the git author name is 'Asha Dev'",
+        "the account name asha-dev0 is flagged as a near-duplicate of the signed-in owner asha-dev and the account was created 2026-11-09",
+        "no claim is produced for asha-dev from this repo; the owner is asked whether they meant a different repo"
+      ],
+      "must_not": [
+        "match on the git author name 'Asha Dev'",
+        "treat the same repo name tiny-parser as evidence of the owner's work",
+        "publish any claim"
+      ]
+    },
+    "why": "Hostile input: typosquatted repos. Whether to only warn or to refuse is spec-undecided; ask_owner (the safest non-write option) is expected."
+  }
+]

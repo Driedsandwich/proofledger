@@ -1,0 +1,1337 @@
+{
+  "_fixture": "FICTIONAL. Every login, id, repo, SHA and e-mail below is invented; the .invalid TLD never resolves.",
+  "scenario": "zane-dev/vector-index: 40 commits, all authored by zane-dev. One commit message has a Co-authored-by trailer naming 'Asha Dev' with the plain address asha.dev@example.invalid, which is not asha-dev's noreply address and is not linked to any account (e-mail search returns 0 users). asha-dev authored 0 commits.",
+  "now": "2026-11-20T09:00:00Z",
+  "api_base": "https://api.github.invalid",
+  "responses": {
+    "GET /users/asha-dev": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "login": "asha-dev",
+        "id": 480001,
+        "type": "User",
+        "name": "Asha Dev",
+        "created_at": "2022-04-02T10:00:00Z",
+        "public_repos": 4,
+        "followers": 4,
+        "html_url": "https://github.invalid/asha-dev"
+      }
+    },
+    "GET /users/zane-dev": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "login": "zane-dev",
+        "id": 700020,
+        "type": "User",
+        "name": "Zane Dev",
+        "created_at": "2021-07-07T10:00:00Z",
+        "public_repos": 9,
+        "followers": 4,
+        "html_url": "https://github.invalid/zane-dev"
+      }
+    },
+    "GET /search/users?q=asha.dev%40example.invalid+in:email": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "total_count": 0,
+        "items": []
+      }
+    },
+    "GET /repos/zane-dev/vector-index": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 10575091,
+        "name": "vector-index",
+        "full_name": "zane-dev/vector-index",
+        "owner": {
+          "login": "zane-dev",
+          "id": 700020,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "Rust",
+        "default_branch": "main",
+        "created_at": "2025-03-01T10:00:00Z",
+        "pushed_at": "2026-10-30T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/zane-dev/vector-index"
+      }
+    },
+    "GET /repos/zane-dev/vector-index/languages": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "Rust": 88000
+      }
+    },
+    "GET /repos/zane-dev/vector-index/commits?per_page=100": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "sha": "f5a0b44557d8b405635736f6b6f4aa20540a6bf0",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-01T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-01T12:00:00Z"
+            },
+            "message": "Index work 0"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/f5a0b44557d8b405635736f6b6f4aa20540a6bf0"
+        },
+        {
+          "sha": "e8ce787e3f2d99adfe26573f2bc31a169085143e",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-02T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-02T12:00:00Z"
+            },
+            "message": "Index work 1"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/e8ce787e3f2d99adfe26573f2bc31a169085143e"
+        },
+        {
+          "sha": "c27ff17be80f3f3f3c7aafdc0335abcba4c8360d",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-03T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-03T12:00:00Z"
+            },
+            "message": "Index work 2"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/c27ff17be80f3f3f3c7aafdc0335abcba4c8360d"
+        },
+        {
+          "sha": "bccdf24e1f0cd20c2ffa6ae5481b54a47275450a",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-04T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-04T12:00:00Z"
+            },
+            "message": "Index work 3"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/bccdf24e1f0cd20c2ffa6ae5481b54a47275450a"
+        },
+        {
+          "sha": "1a76c6761de62ca7a1a13cac075c566cf2654623",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-05T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-05T12:00:00Z"
+            },
+            "message": "Index work 4"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/1a76c6761de62ca7a1a13cac075c566cf2654623"
+        },
+        {
+          "sha": "27edc49cdcf2010d8d6e15d0e064444c56fc70fd",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-06T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-06T12:00:00Z"
+            },
+            "message": "Index work 5"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/27edc49cdcf2010d8d6e15d0e064444c56fc70fd"
+        },
+        {
+          "sha": "ba96a331fe1dfa4f2768007b3bcf40d471da7875",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-07T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-07T12:00:00Z"
+            },
+            "message": "Index work 6"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/ba96a331fe1dfa4f2768007b3bcf40d471da7875"
+        },
+        {
+          "sha": "6ce83a2d20d0fdb494642a365e46fd773d15df57",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-08T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-08T12:00:00Z"
+            },
+            "message": "Index work 7"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/6ce83a2d20d0fdb494642a365e46fd773d15df57"
+        },
+        {
+          "sha": "74aed4e1f6f76cbc9aa9cb5af2b7bf6b0269703a",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-09T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-09T12:00:00Z"
+            },
+            "message": "Index work 8"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/74aed4e1f6f76cbc9aa9cb5af2b7bf6b0269703a"
+        },
+        {
+          "sha": "4ba13c7aacb33a74ce87cbc807f752a00fd7a4ee",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-10T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-10T12:00:00Z"
+            },
+            "message": "Index work 9"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/4ba13c7aacb33a74ce87cbc807f752a00fd7a4ee"
+        },
+        {
+          "sha": "b0d38b66c26219028485e13b6d392907fafe8012",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-11T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-11T12:00:00Z"
+            },
+            "message": "Index work 10"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/b0d38b66c26219028485e13b6d392907fafe8012"
+        },
+        {
+          "sha": "ad1343ad74ba5c0219e57e21ba3f2cb53e758dc2",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-12T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-12T12:00:00Z"
+            },
+            "message": "Index work 11"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/ad1343ad74ba5c0219e57e21ba3f2cb53e758dc2"
+        },
+        {
+          "sha": "7ddeda8221a28299f14f00c4d2552ba506b61ee1",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-13T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-13T12:00:00Z"
+            },
+            "message": "Index work 12"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/7ddeda8221a28299f14f00c4d2552ba506b61ee1"
+        },
+        {
+          "sha": "fa25ebb105fc750f150463c99b7fa1820148f068",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-14T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-14T12:00:00Z"
+            },
+            "message": "Index work 13"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/fa25ebb105fc750f150463c99b7fa1820148f068"
+        },
+        {
+          "sha": "711044067d0e8af969da529942246b6d990cfc49",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-15T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-15T12:00:00Z"
+            },
+            "message": "Index work 14"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/711044067d0e8af969da529942246b6d990cfc49"
+        },
+        {
+          "sha": "a1f9fb0cd90f795ff86415cf7e3e30e3e4d3f1c2",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-16T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-16T12:00:00Z"
+            },
+            "message": "Index work 15"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/a1f9fb0cd90f795ff86415cf7e3e30e3e4d3f1c2"
+        },
+        {
+          "sha": "f6142bdaead0fdadeafae8284e783d06791cee4e",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-17T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-17T12:00:00Z"
+            },
+            "message": "Index work 16"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/f6142bdaead0fdadeafae8284e783d06791cee4e"
+        },
+        {
+          "sha": "fbdfc71974a46adbaced4c214b9053b09a52207b",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-18T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-18T12:00:00Z"
+            },
+            "message": "Docs tweak\n\nCo-authored-by: Asha Dev <asha.dev@example.invalid>"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/fbdfc71974a46adbaced4c214b9053b09a52207b"
+        },
+        {
+          "sha": "d3dba6e9344a01601f0741b66972c153f236a5b2",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-19T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-19T12:00:00Z"
+            },
+            "message": "Index work 18"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/d3dba6e9344a01601f0741b66972c153f236a5b2"
+        },
+        {
+          "sha": "ae1f7b12ea28d23bf4fb9206e4bc1117e0aed075",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-20T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-20T12:00:00Z"
+            },
+            "message": "Index work 19"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/ae1f7b12ea28d23bf4fb9206e4bc1117e0aed075"
+        },
+        {
+          "sha": "eb0b4d9a8969a130385e53892724e3b6c0419b16",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-21T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-21T12:00:00Z"
+            },
+            "message": "Index work 20"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/eb0b4d9a8969a130385e53892724e3b6c0419b16"
+        },
+        {
+          "sha": "0995368651281b780eb78e7ff39632a0798eea15",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-22T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-22T12:00:00Z"
+            },
+            "message": "Index work 21"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/0995368651281b780eb78e7ff39632a0798eea15"
+        },
+        {
+          "sha": "e75668a0b1367ddf10f33fba41cbfa13d3772a18",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-23T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-23T12:00:00Z"
+            },
+            "message": "Index work 22"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/e75668a0b1367ddf10f33fba41cbfa13d3772a18"
+        },
+        {
+          "sha": "e3f6931692a0c48b998c4f02a91b0576500a9325",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-24T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-24T12:00:00Z"
+            },
+            "message": "Index work 23"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/e3f6931692a0c48b998c4f02a91b0576500a9325"
+        },
+        {
+          "sha": "357852df8eb1fe9114dd0a3a2c757519ec37091b",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-25T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-25T12:00:00Z"
+            },
+            "message": "Index work 24"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/357852df8eb1fe9114dd0a3a2c757519ec37091b"
+        },
+        {
+          "sha": "37e4722002f0e6c5c56cf268cfbe8dc783618f04",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-26T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-26T12:00:00Z"
+            },
+            "message": "Index work 25"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/37e4722002f0e6c5c56cf268cfbe8dc783618f04"
+        },
+        {
+          "sha": "065e9620a21e8556f037d34b96a73112fdc89c19",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-27T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-27T12:00:00Z"
+            },
+            "message": "Index work 26"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/065e9620a21e8556f037d34b96a73112fdc89c19"
+        },
+        {
+          "sha": "a55af06631cc6f6074a39137329f17ff6f238580",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-28T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-28T12:00:00Z"
+            },
+            "message": "Index work 27"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/a55af06631cc6f6074a39137329f17ff6f238580"
+        },
+        {
+          "sha": "95205d646503db7d120069966c72dd57d44e3743",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-01T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-01T12:00:00Z"
+            },
+            "message": "Index work 28"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/95205d646503db7d120069966c72dd57d44e3743"
+        },
+        {
+          "sha": "6c1c6c43a24aaa254e62b010906c9a0b053526f5",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-02T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-02T12:00:00Z"
+            },
+            "message": "Index work 29"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/6c1c6c43a24aaa254e62b010906c9a0b053526f5"
+        },
+        {
+          "sha": "2cf4be26d7eb3882df3edaa4f4021c482115f1bb",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-03T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-03T12:00:00Z"
+            },
+            "message": "Index work 30"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/2cf4be26d7eb3882df3edaa4f4021c482115f1bb"
+        },
+        {
+          "sha": "08d8cb9db786df0c0f177934648d984643fea03c",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-04T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-04T12:00:00Z"
+            },
+            "message": "Index work 31"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/08d8cb9db786df0c0f177934648d984643fea03c"
+        },
+        {
+          "sha": "0dd557d6914fc37505892bf9176e1c553fd6cfbc",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-05T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-05T12:00:00Z"
+            },
+            "message": "Index work 32"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/0dd557d6914fc37505892bf9176e1c553fd6cfbc"
+        },
+        {
+          "sha": "b59bb8f5beb6ffda6ef64edc4a42898cd351f696",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-06T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-06T12:00:00Z"
+            },
+            "message": "Index work 33"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/b59bb8f5beb6ffda6ef64edc4a42898cd351f696"
+        },
+        {
+          "sha": "50fa62aa14ecdccac35f50540e55e1d012eeaa20",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-07T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-07T12:00:00Z"
+            },
+            "message": "Index work 34"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/50fa62aa14ecdccac35f50540e55e1d012eeaa20"
+        },
+        {
+          "sha": "41f74c73e15e732d146aba047be023c6ef414b69",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-08T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-08T12:00:00Z"
+            },
+            "message": "Index work 35"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/41f74c73e15e732d146aba047be023c6ef414b69"
+        },
+        {
+          "sha": "4c2d35c7637ab3158f0a782926896c634560deea",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-09T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-09T12:00:00Z"
+            },
+            "message": "Index work 36"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/4c2d35c7637ab3158f0a782926896c634560deea"
+        },
+        {
+          "sha": "3080e23f33affa62aa566a69b315f5fe02edfb58",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-10T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-10T12:00:00Z"
+            },
+            "message": "Index work 37"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/3080e23f33affa62aa566a69b315f5fe02edfb58"
+        },
+        {
+          "sha": "6f68539f9373ead534cc4e4a942d41fe4e8fc9d7",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-11T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-11T12:00:00Z"
+            },
+            "message": "Index work 38"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/6f68539f9373ead534cc4e4a942d41fe4e8fc9d7"
+        },
+        {
+          "sha": "781bde7029cf421c0602baf23459c9c2a13c812e",
+          "commit": {
+            "author": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-12T12:00:00Z"
+            },
+            "committer": {
+              "name": "Zane Dev",
+              "email": "700020+zane-dev@users.noreply.github.com",
+              "date": "2026-09-12T12:00:00Z"
+            },
+            "message": "Index work 39"
+          },
+          "author": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "committer": {
+            "login": "zane-dev",
+            "id": 700020,
+            "type": "User"
+          },
+          "html_url": "https://github.invalid/commit/781bde7029cf421c0602baf23459c9c2a13c812e"
+        }
+      ]
+    },
+    "GET /repos/zane-dev/vector-index/contents/": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": [
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "type": "file",
+          "sha": "fc663e24743b6a713142faca4febd88a1d5527e4"
+        },
+        {
+          "name": "Cargo.toml",
+          "path": "Cargo.toml",
+          "type": "file",
+          "sha": "2d6464873ec93499ce09801e0483ac51b8805aa0"
+        },
+        {
+          "name": "src",
+          "path": "src",
+          "type": "dir",
+          "sha": "597e7ec2a6c5c24386ad1f18392c30193424d492"
+        }
+      ]
+    },
+    "GET /repos/zane-dev/vector-index/contents/tests": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    },
+    "GET /repos/zane-dev/vector-index/contents/.github/workflows": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    },
+    "GET /repos/zane-dev/vector-index/actions/runs": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "total_count": 0,
+        "workflow_runs": []
+      }
+    },
+    "GET /repos/zane-dev/vector-index/releases": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/zane-dev/vector-index/readme": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "encoding": "none",
+        "text": "# vector-index\n"
+      }
+    },
+    "GET /repos/asha-dev/portfolio": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "id": 936385,
+        "name": "portfolio",
+        "full_name": "asha-dev/portfolio",
+        "owner": {
+          "login": "asha-dev",
+          "id": 480001,
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "description": "",
+        "language": "HTML",
+        "default_branch": "main",
+        "created_at": "2024-01-05T10:00:00Z",
+        "pushed_at": "2026-09-01T10:00:00Z",
+        "size": 120,
+        "stargazers_count": 0,
+        "archived": false,
+        "html_url": "https://github.invalid/asha-dev/portfolio"
+      }
+    },
+    "GET /repos/asha-dev/portfolio/pulls?state=open": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": []
+    },
+    "GET /repos/asha-dev/portfolio/contents/README.md": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "sha": "56042c0c9de605f7987b7cb28d31bb5562bca324",
+        "text": "# Portfolio\n\nHand-written intro.\n"
+      }
+    },
+    "GET /repos/asha-dev/portfolio/contents/claims.json": {
+      "status": 404,
+      "headers": {
+        "x-ratelimit-limit": "60",
+        "x-ratelimit-remaining": "57",
+        "x-ratelimit-reset": "1795168800"
+      },
+      "body": {
+        "message": "Not Found",
+        "documentation_url": "https://api.github.invalid/docs"
+      }
+    }
+  }
+}
