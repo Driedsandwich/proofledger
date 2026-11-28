@@ -57,6 +57,12 @@ export class FixtureGitHub {
     }
   }
 
+  /** Open pull requests of a repository as the mock holds them now (after any writes). */
+  openPrs(repo: string): any[] {
+    const hit = this.exact.get(`GET /repos/${repo}/pulls?state=open`);
+    return Array.isArray(hit?.body) ? (hit!.body as any[]) : [];
+  }
+
   readonly transport: Transport = async (req: TransportRequest): Promise<ApiResponse> => {
     if (req.method === "GET") return this.read(req.path);
     return this.write(req);

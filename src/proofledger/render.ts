@@ -4,7 +4,9 @@
 import type { RunResult } from "./run";
 import type { Claim, Evidence } from "./types";
 
-const share = (x: number | null) => (x === null ? "n/a" : x < 0.001 && x > 0 ? x.toExponential(2) : x.toFixed(2));
+/** A share for people: two decimals, or scientific notation when it is tiny (a fork: 1 of 48,712). */
+export const fmtShare = (x: number | null): string => (x === null ? "n/a" : x < 0.001 && x > 0 ? x.toExponential(2) : x.toFixed(2));
+const share = fmtShare;
 
 function evLine(e: Evidence): string {
   return `${e.label} <${e.url}>`;

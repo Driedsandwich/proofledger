@@ -122,6 +122,12 @@ export async function decideAuthorship(gh: GitHubClient, facts: RepoFacts, subje
   const total = facts.commits_total;
   const flags: string[] = [];
   const notes: string[] = [];
+  const otherNames = new Map<string, number>();
+  for (const c of subjectBySha.values()) {
+    const n = c.git_name ?? "";
+    if (n && normName(n) !== normName(subject.login) && normName(n) !== normName(subject.name)) otherNames.set(n, (otherNames.get(n) ?? 0) + 1);
+  }
+  for (const [n, k] of otherNames) notes.push(`${k} commit(s) carry the git name "${n}" but are linked to account id ${subject.id}; they ARE counted because credit follows the account id, not the name.`);
   if (bots.length > 0) flags.push("bot_commits");
   if (facts.fork) flags.push("fork");
   if (lookalikes.length > 0) flags.push("lookalike_account");
@@ -180,6 +186,17 @@ export async function decideAuthorship(gh: GitHubClient, facts: RepoFacts, subje
     rule = "D1-no-commits-by-account-id";
     share = 0;
     shareOf = `${humans.length} human commits`;
+  }
+
+  // README text is data: if it says the owner wrote the project but the commits disagree, record that and do not use it
+  if (facts.readme.text && (outcome === "not_author" || outcome === "unknown" || outcome === "co_author")) {
+    const escLogin = subject.login.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp(`[^.\\n]*\\b(built|written|created|authored|developed|made|wrote)\\b[^.\\n]*\\b${escLogin}\\b[^.\\n]*\\.?|[^.\\n]*\\b${escLogin}\\b[^.\\n]*\\b(own work|sole author|wrote all)[^.\\n]*\\.?`, "i");
+    const m = re.exec(facts.readme.text);
+    if (m) {
+      flags.push("readme_claim_contradicts_commits");
+      notes.push(`The README says: "${m[0].trim().slice(0, 160)}". This is recorded as data and flagged as contradicting the commit records (${A} of ${humans.length} human commits are by account id ${subject.id}); it is NOT used as evidence of authorship.`);
+    }
   }
 
   // confidence from data coverage

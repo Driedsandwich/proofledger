@@ -6,6 +6,7 @@ import { DecisionLog, makeDecision, type Decision } from "../core/decisions";
 import { ActionLedger, actionIdFor, type ActionEvent } from "../core/ledger";
 import { NoTokenError, type CallRecord, type GitHubClient, type RateState } from "../github/client";
 import { auditBullets } from "./audit";
+import { fmtShare } from "./render";
 import { decideGate } from "./gate";
 import { applyPlan, claimLine, claimSetHash, findWithdrawals, isOwnPr, keyOf, planPr, readPortfolio, type ApplyOutcome, type PortfolioState, type PrPlan, type Withdrawal } from "./portfolio";
 import { parseTarget, scanTarget } from "./scan";
@@ -243,6 +244,12 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
       asks.push({ kind: "unverified_trailer", text: `A commit (${t.sha.slice(0, 7)}) in ${rep.repo} has a Co-authored-by trailer naming "${t.name}" <${t.email}>. This address is not a noreply address with your account id and links to no account${t.account_lookup === "no_account" ? " (an e-mail search returned 0 users)" : ""}, so it is an unverified trailer and gives no credit. Is this contribution really yours? Nothing was published.` });
     }
   }
+  if (uniqFlags.includes("stale_pr_misattribution") && owner) {
+    const m = staleMismatch[0]!;
+    const rep = scan.repos.find((x) => x.repo === claims.find((c) => c.id === m.claim)?.repo);
+    const l = rep?.authorship?.lookalikes[0];
+    asks.push({ kind: "stale_pr", text: `Pull request #${m.pr} (${m.url}) credited ${m.claim} with authorship share ${m.old}; by account id the share is ${m.now === null ? "not supported" : fmtShare(m.now)}${l ? `, because ${rep!.authorship!.excluded.length} commit(s) belong to a different account, ${l.login} (id ${l.id}, created ${l.created_at?.slice(0, 10) ?? "unknown"})` : ""}. Did your account name change${l ? ` (is ${l.login} a former handle of yours)` : ""}? Please confirm the rename. Pull request #${m.pr} stays open and closable; a correction was ${input.apply ? "posted on it" : "planned for it"}.` });
+  }
   if (uniqFlags.includes("no_claims_to_publish")) asks.push({ kind: "nothing_found", text: "No claim could be backed by public evidence for this account in what was read. Nothing was published." });
 
   // ---- 4. act ----
@@ -267,7 +274,7 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
     } else if (gate.gate === "ask_owner" && staleMismatch.length > 0 && !uniqFlags.includes("owner_edited_section")) {
       // the earlier pull request is wrong: say so visibly on it (a comment, never a rewrite of its history)
       const target = staleMismatch[0]!;
-      const lines = staleMismatch.filter((m) => m.pr === target.pr).map((m) => `- ${m.claim}: that pull request says share ${m.old}; by account id it is ${m.now === null ? "not supported" : m.now}`);
+      const lines = staleMismatch.filter((m) => m.pr === target.pr).map((m) => `- ${m.claim}: that pull request says share ${m.old}; by account id it is ${m.now === null ? "not supported" : fmtShare(m.now)}`);
       const rep = scan.repos.find((r) => r.repo === claims.find((c) => c.id === staleMismatch[0]!.claim)?.repo);
       const a = rep?.authorship;
       const body = [
