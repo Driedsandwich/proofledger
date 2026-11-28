@@ -1,0 +1,21 @@
+{
+  "name": "proofledger",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A portfolio that only claims what it can prove: evidence-linked claims from public GitHub records.",
+  "type": "module",
+  "bin": { "proofledger": "dist/cli.js" },
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "node scripts/build.mjs",
+    "build:web": "node scripts/build.mjs --web-only",
+    "test": "npm run typecheck && npm run build && node --test \"dist-tests/*.test.js\"",
+    "proofledger": "node dist/cli.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.0",
+    "esbuild": "^0.28.0",
+    "typescript": "^7.0.2"
+  }
+}
