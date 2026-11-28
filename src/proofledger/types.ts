@@ -124,7 +124,7 @@ export interface Authorship {
 }
 
 export interface Evidence {
-  type: "commit" | "trailer_commit" | "tests" | "workflow" | "ci_run" | "release" | "language" | "contributors";
+  type: "commit" | "trailer_commit" | "tests" | "workflow" | "ci_run" | "release" | "language" | "contributors" | "repo";
   label: string;
   url: string;
   ref?: string;

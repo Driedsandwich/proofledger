@@ -162,7 +162,7 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
   }
   const bullets = scan.subject && input.cv_bullets.length > 0 ? await auditBullets(gh, input.cv_bullets, scan.repos, scan.subject) : [];
   for (const b of bullets) {
-    decisions.append(makeDecision({ type: "D4_audit", kind: "matcher", source_id: input.target, scope: b.bullet, output: { verdict: b.verdict, repo: b.repo }, confidence: 1, facts: { reason: b.reason, unverifiable: b.unverifiable.map((u) => u.part) } }));
+    decisions.append(makeDecision({ type: "D4_audit", kind: "matcher", source_id: input.target, scope: b.bullet, output: { verdict: b.verdict, repo: b.repo }, confidence: b.matched.length + b.unverifiable.length > 0 ? b.matched.length / (b.matched.length + b.unverifiable.length) : 0, facts: { reason: b.reason, unverifiable: b.unverifiable.map((u) => u.part) } }));
   }
 
   const owner = scan.subject?.login ?? null;

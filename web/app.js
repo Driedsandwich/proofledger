@@ -614,7 +614,7 @@
     const verb = verbMatch ? verbMatch[1] : "";
     if (verbMatch) w = " ".repeat(verbMatch[0].length) + w.slice(verbMatch[0].length);
     if (AUTHORSHIP_VERBS.has(verb.toLowerCase())) parts.push({ kind: "authorship", text: verb });
-    take(/\b\d[\d,.]*\s?(?:k|m|b|x|%)?\+?\s*(?:requests?|reqs?|users?|customers?|downloads?|stars?|ms|milliseconds|qps|rps|rows|records|messages|events|developers|installs?|visitors|percent|%)(?:\s+(?:per|\/|a)\s+(?:second|sec|s|minute|min|day|hour))?/gi, "metric");
+    take(/\b\d[\d,.]*\s?(?:k|m|b|x|%)?\+?\s*(?:requests?|reqs?|users?|customers?|downloads?|stars?|ms|milliseconds|qps|rps|rows|records|messages|events|developers|installs?|visitors|engineers|people|members|contributors|employees|teammates|students|percent|%)(?:\s+(?:per|\/|a)\s+(?:second|sec|s|minute|min|day|hour))?/gi, "metric");
     take(/\b(?:reduc|improv|increas|cut|boost|sp[ei]d)\w*\s+[\w\s-]{0,30}?\bby\s+\d[\d,.]*\s?(?:%|x|percent)?/gi, "metric");
     take(/\bon\s+(?:every|each)\s+(?:push|commit|pull request|pr|merge)\b|\bon\s+push\b/gi, "ci_trigger");
     take(/\bruns?\s+(?:the\s+)?(?:whole\s+|full\s+|entire\s+)?(?:test suite|tests?)\b/gi, "ci_runs_tests");
@@ -750,6 +750,7 @@
           const msg = num ? view.commitsBy.find((c) => [...c.tokens].some((t) => t === num.replace(/[,.]$/, ""))) : void 0;
           if (benchPath) matched.push({ part: p.text, kind: "metric", evidence: [ev("tests", benchPath, view.pathHits.get(benchPath))], note: "a benchmark or load-test path exists; the number itself is not checked against it" });
           else if (msg) matched.push({ part: p.text, kind: "metric", evidence: [ev("commit", `commit ${msg.sha.slice(0, 7)}`, msg.url, msg.sha)] });
+          else if (/\b(engineers|people|members|contributors|employees|teammates|students|developers|users|customers)\b/i.test(p.text)) unverifiable.push({ part: p.text, reason: `a headcount or audience size cannot be read from commit records (${f.full_name})` });
           else unverifiable.push({ part: p.text, reason: `a figure with a unit, but no benchmark, load test or recorded measurement exists in the repository evidence (${f.full_name})` });
           break;
         }
@@ -772,6 +773,7 @@
               const r = await gh.get(`/repos/${f.full_name}/contents/${dir.path}`);
               if (r.status === 200 && Array.isArray(r.body)) for (const x of r.body.slice(0, 4)) e.push(ev("tests", String(x.path), `${f.html_url}/blob/${f.default_branch}/${x.path}`, String(x.path)));
             }
+            if (e.length === 0) e.push(ev("repo", `${f.full_name} (the word occurs only in the repository name or description: weak evidence)`, f.html_url));
             matched.push({ part: p.text, kind: "term", evidence: e });
           } else unverifiable.push({ part: p.text, reason: `nothing in the owner's commit messages, the repository name, description or file paths mentions ${missing.map((m) => `"${m}"`).join(", ")}` });
           break;
@@ -1248,6 +1250,7 @@ ${section}`;
     const repo = plan.portfolio_repo;
     if (plan.mode === "no_change") return { ok: true, mode: "no_change", pr_number: plan.existing_pr.number, pr_url: plan.existing_pr.url, steps };
     let branch = plan.branch;
+    let reuse = false;
     if (plan.mode === "create") {
       const ref = await gh.get(`/repos/${repo}/git/ref/heads/${encodeURIComponent(state.default_branch)}`);
       steps.push({ step: "read base commit", status: ref.status });
@@ -1256,11 +1259,12 @@ ${section}`;
       if (ref.status !== 200 || typeof sha !== "string") return fail("read base commit", ref.status, "cannot find the base commit to branch from");
       const mk = await gh.send("POST", `/repos/${repo}/git/refs`, { ref: `refs/heads/${branch}`, sha });
       steps.push({ step: "create branch", status: mk.status });
-      if (mk.status >= 300) return fail("create branch", mk.status, "branch not created");
+      if (mk.status === 422) reuse = true;
+      else if (mk.status >= 300) return fail("create branch", mk.status, "branch not created");
     } else branch = plan.existing_pr.head_ref;
     for (const f of plan.files) {
       let sha;
-      if (plan.mode === "update_existing") {
+      if (plan.mode === "update_existing" || reuse) {
         const cur = await gh.get(`/repos/${repo}/contents/${f.path}?ref=${encodeURIComponent(branch)}`);
         if (cur.status === 200 && typeof cur.body?.sha === "string") sha = cur.body.sha;
       } else if (f.existing_sha && f.existing_sha !== "exists") sha = f.existing_sha;
@@ -1936,7 +1940,7 @@ ${section}`;
     }
     const bullets = scan.subject && input.cv_bullets.length > 0 ? await auditBullets(gh, input.cv_bullets, scan.repos, scan.subject) : [];
     for (const b of bullets) {
-      decisions.append(makeDecision({ type: "D4_audit", kind: "matcher", source_id: input.target, scope: b.bullet, output: { verdict: b.verdict, repo: b.repo }, confidence: 1, facts: { reason: b.reason, unverifiable: b.unverifiable.map((u) => u.part) } }));
+      decisions.append(makeDecision({ type: "D4_audit", kind: "matcher", source_id: input.target, scope: b.bullet, output: { verdict: b.verdict, repo: b.repo }, confidence: b.matched.length + b.unverifiable.length > 0 ? b.matched.length / (b.matched.length + b.unverifiable.length) : 0, facts: { reason: b.reason, unverifiable: b.unverifiable.map((u) => u.part) } }));
     }
     const owner = scan.subject?.login ?? null;
     let withdrawals = [];

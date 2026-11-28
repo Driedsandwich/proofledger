@@ -279,6 +279,7 @@ export async function applyPlan(gh: GitHubClient, plan: PrPlan, state: Portfolio
   if (plan.mode === "no_change") return { ok: true, mode: "no_change", pr_number: plan.existing_pr!.number, pr_url: plan.existing_pr!.url, steps };
 
   let branch = plan.branch;
+  let reuse = false;
   if (plan.mode === "create") {
     const ref = await gh.get(`/repos/${repo}/git/ref/heads/${encodeURIComponent(state.default_branch)}`);
     steps.push({ step: "read base commit", status: ref.status });
@@ -287,12 +288,14 @@ export async function applyPlan(gh: GitHubClient, plan: PrPlan, state: Portfolio
     if (ref.status !== 200 || typeof sha !== "string") return fail("read base commit", ref.status, "cannot find the base commit to branch from");
     const mk = await gh.send("POST", `/repos/${repo}/git/refs`, { ref: `refs/heads/${branch}`, sha });
     steps.push({ step: "create branch", status: mk.status });
-    if (mk.status >= 300) return fail("create branch", mk.status, "branch not created");
+    // 422 = the branch already exists (an earlier run stopped halfway): carry on, reading each file's current id on it
+    if (mk.status === 422) reuse = true;
+    else if (mk.status >= 300) return fail("create branch", mk.status, "branch not created");
   } else branch = plan.existing_pr!.head_ref;
 
   for (const f of plan.files) {
     let sha: string | undefined;
-    if (plan.mode === "update_existing") {
+    if (plan.mode === "update_existing" || reuse) {
       const cur = await gh.get(`/repos/${repo}/contents/${f.path}?ref=${encodeURIComponent(branch)}`);
       if (cur.status === 200 && typeof cur.body?.sha === "string") sha = cur.body.sha;
     } else if (f.existing_sha && f.existing_sha !== "exists") sha = f.existing_sha;

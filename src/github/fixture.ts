@@ -34,6 +34,8 @@ function stripPerPage(key: string): string {
 }
 
 export class FixtureGitHub {
+  /** every GET that reached the fake (what the transport saw, not what the client logged) */
+  readonly gets: string[] = [];
   readonly writes: WriteRecord[] = [];
   readonly misses: string[] = [];
   readonly synthesized: string[] = [];
@@ -70,6 +72,7 @@ export class FixtureGitHub {
 
   private read(path: string): ApiResponse {
     const key = `GET ${path}`;
+    this.gets.push(path);
     const hit = this.exact.get(key) ?? this.loose.get(stripPerPage(key));
     if (hit) return { status: hit.status, headers: { ...(hit.headers ?? {}) }, body: JSON.parse(JSON.stringify(hit.body)) };
     const ref = /^\/repos\/([^/]+\/[^/]+)\/git\/ref\/heads\/(.+)$/.exec(path);

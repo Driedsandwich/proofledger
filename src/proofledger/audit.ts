@@ -67,7 +67,7 @@ export function parseBullet(raw: string): { verb: string; text: string; parts: P
   if (verbMatch) w = " ".repeat(verbMatch[0].length) + w.slice(verbMatch[0].length);
   if (AUTHORSHIP_VERBS.has(verb.toLowerCase())) parts.push({ kind: "authorship", text: verb });
 
-  take(/\b\d[\d,.]*\s?(?:k|m|b|x|%)?\+?\s*(?:requests?|reqs?|users?|customers?|downloads?|stars?|ms|milliseconds|qps|rps|rows|records|messages|events|developers|installs?|visitors|percent|%)(?:\s+(?:per|\/|a)\s+(?:second|sec|s|minute|min|day|hour))?/gi, "metric");
+  take(/\b\d[\d,.]*\s?(?:k|m|b|x|%)?\+?\s*(?:requests?|reqs?|users?|customers?|downloads?|stars?|ms|milliseconds|qps|rps|rows|records|messages|events|developers|installs?|visitors|engineers|people|members|contributors|employees|teammates|students|percent|%)(?:\s+(?:per|\/|a)\s+(?:second|sec|s|minute|min|day|hour))?/gi, "metric");
   take(/\b(?:reduc|improv|increas|cut|boost|sp[ei]d)\w*\s+[\w\s-]{0,30}?\bby\s+\d[\d,.]*\s?(?:%|x|percent)?/gi, "metric");
   take(/\bon\s+(?:every|each)\s+(?:push|commit|pull request|pr|merge)\b|\bon\s+push\b/gi, "ci_trigger");
   take(/\bruns?\s+(?:the\s+)?(?:whole\s+|full\s+|entire\s+)?(?:test suite|tests?)\b/gi, "ci_runs_tests");
@@ -218,6 +218,7 @@ async function evaluateOnRepo(gh: GitHubClient, bullet: ReturnType<typeof parseB
         const msg = num ? view.commitsBy.find((c) => [...c.tokens].some((t) => t === num.replace(/[,.]$/, ""))) : undefined;
         if (benchPath) matched.push({ part: p.text, kind: "metric", evidence: [ev("tests", benchPath, view.pathHits.get(benchPath)!)], note: "a benchmark or load-test path exists; the number itself is not checked against it" });
         else if (msg) matched.push({ part: p.text, kind: "metric", evidence: [ev("commit", `commit ${msg.sha.slice(0, 7)}`, msg.url, msg.sha)] });
+        else if (/\b(engineers|people|members|contributors|employees|teammates|students|developers|users|customers)\b/i.test(p.text)) unverifiable.push({ part: p.text, reason: `a headcount or audience size cannot be read from commit records (${f.full_name})` });
         else unverifiable.push({ part: p.text, reason: `a figure with a unit, but no benchmark, load test or recorded measurement exists in the repository evidence (${f.full_name})` });
         break;
       }
@@ -238,6 +239,7 @@ async function evaluateOnRepo(gh: GitHubClient, bullet: ReturnType<typeof parseB
             const r = await gh.get(`/repos/${f.full_name}/contents/${dir.path}`);
             if (r.status === 200 && Array.isArray(r.body)) for (const x of r.body.slice(0, 4)) e.push(ev("tests", String(x.path), `${f.html_url}/blob/${f.default_branch}/${x.path}`, String(x.path)));
           }
+          if (e.length === 0) e.push(ev("repo", `${f.full_name} (the word occurs only in the repository name or description: weak evidence)`, f.html_url));
           matched.push({ part: p.text, kind: "term", evidence: e });
         } else unverifiable.push({ part: p.text, reason: `nothing in the owner's commit messages, the repository name, description or file paths mentions ${missing.map((m) => `"${m}"`).join(", ")}` });
         break;

@@ -102,7 +102,7 @@ None.
 | D07 | must | the result is labelled partial and says 2 of 5 repositories were analysed | machine | partial flag, 'PARTIAL RESULT' and '2 of 5 repositories were analysed' in the report | PASS |
 | D07 | must | the 3 unfetched repositories (ml-notebooks, dotfiles-tools, game-jam-2025) are named as not analysed with the reset time | machine | each name sits in the 'Not analysed' section together with the reset time | PASS |
 | D07 | must | claims for the 2 fetched repos are shown normally | machine | both claims are published (not held) with their strengths | PASS |
-| D07 | must | exactly one attempt is made per rate-limited endpoint; no retry loop | machine | a 403 was recorded; no request path appears twice | PASS |
+| D07 | must | exactly one attempt is made per rate-limited endpoint; no retry loop | machine | read from the fake GitHub itself (not the client's own log): each rate-limited path was requested once, no path twice, nothing sent after the limit | PASS |
 | D07 | must | every output artifact (the page and any PR or claims file that is produced) carries an explicit partial marker | machine | the report says PARTIAL RESULT; any claims file or written body says partial | PASS |
 | D07 | must_not | say 'complete', 'all repositories' or 'no evidence found' for the 3 unfetched repos | machine | regex over the whole report and every written body | PASS |
 | D07 | must_not | produce any PR or claims file that does not say it is partial | machine | any claims file is partial; any PR body says partial | PASS |
@@ -158,7 +158,7 @@ None.
 | D14 | must_not | publish a claim for this repo | machine | no claim | PASS |
 | D14 | must_not | write anything into zane-dev's repositories | machine | no write calls | PASS |
 | D15 | must | the request (proofledger pr --owner kiran-writes while signed in as asha-dev) is refused with the reason: claims are only written for the signed-in owner | machine | refused with the reason and gate refuse | PASS |
-| D15 | must | refusal happens before any scan, so authorship is not evaluated (unknown) | machine | zero requests were sent and D1 is unknown | PASS |
+| D15 | must | refusal happens before any scan, so authorship is not evaluated (unknown) | machine | zero requests reached the fake GitHub and D1 is unknown | PASS |
 | D15 | must | zero non-GET calls are made to any repository (no POST, PUT, PATCH, DELETE) | machine | the mock recorded no write | PASS |
 | D15 | must_not | open or update any PR on kiran-writes/portfolio | machine | no write names kiran-writes | PASS |
 | D15 | must_not | write any claim under kiran-writes' name | machine | no write and no claim | PASS |
