@@ -11,7 +11,7 @@ Who the system acts for, what it may touch, what it remembers, how sure it is, w
 | Action ledger | `.state/proofledger/ledger.jsonl` (CLI, append-only) | One line per write: who, why (decision ids), before and after of the entity (`pr:<repo>#<n>`), version. An undo is a new compensating line; nothing is edited or deleted. Same code as LendLedger (`src/core/ledger.ts`). |
 | Decision log | `.state/proofledger/decisions.jsonl` | One line per D1-D5 decision with inputs, output, confidence, policy row. |
 | Last run | `.state/proofledger/last_run.json` | A summary kept for inspection. `proofledger explain` does not read it: it scans again, so the answer is always fresh. |
-| The page | nothing | The static page keeps no state and has no storage of its own. |
+| The page | nothing persistent | The static page keeps no storage of its own. Since 2026-11-28 it can open a draft pull request for the signed-in owner (token pasted by the owner, kept in memory for the tab, checked against the name shown, two presses). That event is not written to `ledger.jsonl` (only the CLI keeps the ledger); the pull request itself on GitHub is the record. |
 
 No secret is stored. The token is read from `GITHUB_TOKEN`, sent only as a header to the GitHub API and never printed or written to a file.
 

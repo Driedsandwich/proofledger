@@ -8,7 +8,7 @@ Status: stage 1 built (Hack Days, 28-30 Nov 2026). The code is checked against r
 
 ## Try it
 
-- **Page** (`web/index.html`, static, no key): type a GitHub user name or `owner/repo` and press Scan; paste CV bullets and press Audit. It only reads public data and never writes. The bundle `web/app.js` is committed (built by `npm run build`), so GitHub Pages can serve the `web/` folder as it is; rebuild and commit it after changing `src/`.
+- **Page** (`web/index.html`, static, no key): type a GitHub user name or `owner/repo` and press Scan; paste CV bullets and press Audit. It reads public data without a key. The only write it can make is a draft pull request on the owner's own portfolio repository, and only after the owner pastes their own GitHub token, the page checks that the token belongs to the name shown, and the owner presses the button twice; the token is kept in memory for that tab only and sent only to api.github.com. Nothing changes until the owner merges. The bundle `web/app.js` is committed (built by `npm run build`), so GitHub Pages can serve the `web/` folder as it is; rebuild and commit it after changing `src/`.
 - **CLI** (Node 22): `npm ci && npm run build`, then
   - `node dist/cli.js scan <user|owner/repo|url>`
   - `node dist/cli.js audit bullets.txt --target <user|owner/repo>`
