@@ -119,7 +119,7 @@ export async function fetchRepoFacts(
   const workflows: string[] =
     wf.status === 200 && Array.isArray(wf.body) ? wf.body.filter((e: any) => e.type === "file" && /\.ya?ml$/i.test(e.name)).map((e: any) => String(e.path)) : [];
   const runsRes = await call("/actions/runs");
-  const runs: WorkflowRun[] =
+  const allRuns: WorkflowRun[] =
     runsRes.status === 200 && Array.isArray(runsRes.body?.workflow_runs)
       ? runsRes.body.workflow_runs.map((r: any) => ({
           id: Number(r.id),
@@ -128,8 +128,16 @@ export async function fetchRepoFacts(
           conclusion: r.conclusion ?? null,
           created_at: String(r.created_at ?? ""),
           url: String(r.html_url ?? ""),
+          path: typeof r.path === "string" ? r.path.replace(/@.*$/, "") : null,
+          event: typeof r.event === "string" ? r.event : null,
         }))
       : [];
+  // only a run of a workflow file that exists in the repository is CI evidence of this repository; a run without a path
+  // (an old recording) is taken to belong to the workflow that exists
+  const known = new Set(workflows);
+  const belongs = (r: WorkflowRun) => (r.path !== null ? known.has(r.path) : workflows.length > 0);
+  const otherRuns = allRuns.filter((r) => !belongs(r));
+  const runs = allRuns.filter(belongs);
   runs.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0)); // newest first (the API order is not trusted)
   const latest = runs.find((r) => r.status === "completed") ?? null;
 
@@ -170,6 +178,7 @@ export async function fetchRepoFacts(
     ci: {
       workflows,
       runs,
+      other_runs: otherRuns,
       latest,
       green: latest?.conclusion === "success",
       workflow_lookup: wf.status,

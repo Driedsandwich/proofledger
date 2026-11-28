@@ -968,11 +968,14 @@
   function absentLines(f, subject) {
     const out2 = [];
     if (!f.tests.present) out2.push(`no tests found (looked up ${f.tests.dirs_checked.map((d) => `contents/${d.path} -> ${d.status}`).join(", ")}; no test files in the root listing)`);
-    if (f.ci.workflows.length === 0) {
-      out2.push(`no CI workflow found (looked up contents/.github/workflows -> ${f.ci.workflow_lookup})`);
-      out2.push(`no CI runs found (looked up actions/runs -> ${f.ci.runs_lookup}, ${f.ci.runs.length} runs)`);
-    } else if (!f.ci.latest) out2.push(`a CI workflow exists but no completed run was found (actions/runs -> ${f.ci.runs_lookup})`);
+    if (f.ci.workflows.length === 0) out2.push(`no CI workflow found (looked up contents/.github/workflows -> ${f.ci.workflow_lookup})`);
+    else if (!f.ci.latest) out2.push(`a CI workflow exists but no completed run of it was found (actions/runs -> ${f.ci.runs_lookup})`);
     else if (!f.ci.green) out2.push(`the latest completed CI run did not pass (conclusion: ${f.ci.latest.conclusion})`);
+    const other = f.ci.other_runs;
+    if (other.length > 0) {
+      const names = [...new Set(other.map((r) => r.name).filter(Boolean))].slice(0, 2).map((n) => `"${n}"`).join(", ");
+      out2.push(`actions/runs lists ${other.length} run(s) of workflows that have no workflow file in the repository${names ? ` (for example ${names})` : ""}; they are not counted as CI`);
+    } else if (f.ci.workflows.length === 0) out2.push(`no CI runs found (looked up actions/runs -> ${f.ci.runs_lookup}, 0 runs)`);
     if (releasesByOwner(f, subject).length === 0) out2.push(`no published release by the owner (releases: ${f.releases.length} listed)`);
     return out2;
   }
@@ -1643,14 +1646,20 @@ ${section}`;
     const wf = await call("/contents/.github/workflows");
     const workflows = wf.status === 200 && Array.isArray(wf.body) ? wf.body.filter((e) => e.type === "file" && /\.ya?ml$/i.test(e.name)).map((e) => String(e.path)) : [];
     const runsRes = await call("/actions/runs");
-    const runs = runsRes.status === 200 && Array.isArray(runsRes.body?.workflow_runs) ? runsRes.body.workflow_runs.map((r) => ({
+    const allRuns = runsRes.status === 200 && Array.isArray(runsRes.body?.workflow_runs) ? runsRes.body.workflow_runs.map((r) => ({
       id: Number(r.id),
       name: String(r.name ?? ""),
       status: String(r.status ?? ""),
       conclusion: r.conclusion ?? null,
       created_at: String(r.created_at ?? ""),
-      url: String(r.html_url ?? "")
+      url: String(r.html_url ?? ""),
+      path: typeof r.path === "string" ? r.path.replace(/@.*$/, "") : null,
+      event: typeof r.event === "string" ? r.event : null
     })) : [];
+    const known = new Set(workflows);
+    const belongs = (r) => r.path !== null ? known.has(r.path) : workflows.length > 0;
+    const otherRuns = allRuns.filter((r) => !belongs(r));
+    const runs = allRuns.filter(belongs);
     runs.sort((a, b) => a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0);
     const latest = runs.find((r) => r.status === "completed") ?? null;
     const relRes = await call("/releases");
@@ -1685,6 +1694,7 @@ ${section}`;
       ci: {
         workflows,
         runs,
+        other_runs: otherRuns,
         latest,
         green: latest?.conclusion === "success",
         workflow_lookup: wf.status,

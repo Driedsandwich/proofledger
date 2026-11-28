@@ -43,6 +43,9 @@ export interface WorkflowRun {
   conclusion: string | null;
   created_at: string;
   url: string;
+  /** workflow file the run belongs to (`.github/workflows/ci.yml`), or `dynamic/...` for runs GitHub itself starts (Pages builds); null when the answer has no path */
+  path: string | null;
+  event: string | null;
 }
 
 export interface ReleaseInfo {
@@ -82,7 +85,7 @@ export interface RepoFacts {
   contributors: { login: string; contributions: number }[] | null;
   root: { name: string; type: string; path: string }[];
   tests: { present: boolean; paths: string[]; dirs_checked: { path: string; status: number }[] };
-  ci: { workflows: string[]; runs: WorkflowRun[]; latest: WorkflowRun | null; green: boolean; workflow_lookup: number; runs_lookup: number };
+  ci: { workflows: string[]; /** runs of a workflow file that exists in the repository: the only runs counted as CI */ runs: WorkflowRun[]; /** runs that belong to no workflow file in the repository (Pages builds, deleted workflows): listed, never counted */ other_runs: WorkflowRun[]; latest: WorkflowRun | null; green: boolean; workflow_lookup: number; runs_lookup: number };
   releases: ReleaseInfo[];
   readme: { text: string | null; url: string };
   /** every endpoint asked for and the status it gave (so "no tests" can say it was looked up) */

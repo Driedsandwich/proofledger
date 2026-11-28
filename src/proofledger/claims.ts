@@ -57,11 +57,14 @@ export function strengthFor(facts: RepoFacts, authorship: Authorship, subject: A
 function absentLines(f: RepoFacts, subject: Account): string[] {
   const out: string[] = [];
   if (!f.tests.present) out.push(`no tests found (looked up ${f.tests.dirs_checked.map((d) => `contents/${d.path} -> ${d.status}`).join(", ")}; no test files in the root listing)`);
-  if (f.ci.workflows.length === 0) {
-    out.push(`no CI workflow found (looked up contents/.github/workflows -> ${f.ci.workflow_lookup})`);
-    out.push(`no CI runs found (looked up actions/runs -> ${f.ci.runs_lookup}, ${f.ci.runs.length} runs)`);
-  } else if (!f.ci.latest) out.push(`a CI workflow exists but no completed run was found (actions/runs -> ${f.ci.runs_lookup})`);
+  if (f.ci.workflows.length === 0) out.push(`no CI workflow found (looked up contents/.github/workflows -> ${f.ci.workflow_lookup})`);
+  else if (!f.ci.latest) out.push(`a CI workflow exists but no completed run of it was found (actions/runs -> ${f.ci.runs_lookup})`);
   else if (!f.ci.green) out.push(`the latest completed CI run did not pass (conclusion: ${f.ci.latest.conclusion})`);
+  const other = f.ci.other_runs;
+  if (other.length > 0) {
+    const names = [...new Set(other.map((r) => r.name).filter(Boolean))].slice(0, 2).map((n) => `"${n}"`).join(", ");
+    out.push(`actions/runs lists ${other.length} run(s) of workflows that have no workflow file in the repository${names ? ` (for example ${names})` : ""}; they are not counted as CI`);
+  } else if (f.ci.workflows.length === 0) out.push(`no CI runs found (looked up actions/runs -> ${f.ci.runs_lookup}, 0 runs)`);
   if (releasesByOwner(f, subject).length === 0) out.push(`no published release by the owner (releases: ${f.releases.length} listed)`);
   return out;
 }
