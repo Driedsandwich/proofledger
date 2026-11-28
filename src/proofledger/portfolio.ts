@@ -44,13 +44,15 @@ export interface PortfolioState {
   last_written: { readme_blob_sha?: string; claims_json_blob_sha?: string; written_at?: string; key?: string } | null;
   edited_by_hand: boolean;
   edit_evidence: string | null;
+  /** set when the portfolio repository could not be read for a reason other than "not found" */
+  unreadable: string | null;
 }
 
 export async function readPortfolio(gh: GitHubClient, owner: string, name = "portfolio"): Promise<PortfolioState> {
   const repo = `${owner}/${name}`;
-  const empty: PortfolioState = { repo, exists: false, default_branch: "main", open_prs: [], readme: null, claims_json: null, has_markers: false, last_written: null, edited_by_hand: false, edit_evidence: null };
+  const empty: PortfolioState = { repo, exists: false, default_branch: "main", open_prs: [], readme: null, claims_json: null, has_markers: false, last_written: null, edited_by_hand: false, edit_evidence: null, unreadable: null };
   const r = await gh.get(`/repos/${repo}`);
-  if (r.status !== 200) return empty;
+  if (r.status !== 200) return { ...empty, unreadable: r.status === 404 ? null : r.rateLimited ? "the API rate limit was reached" : r.error ?? `HTTP ${r.status}` };
   const st: PortfolioState = { ...empty, exists: true, default_branch: String(r.body?.default_branch ?? "main") };
   const prs = await gh.get(`/repos/${repo}/pulls?state=open`);
   if (prs.status === 200 && Array.isArray(prs.body)) {
@@ -281,6 +283,7 @@ export async function applyPlan(gh: GitHubClient, plan: PrPlan, state: Portfolio
     const ref = await gh.get(`/repos/${repo}/git/ref/heads/${encodeURIComponent(state.default_branch)}`);
     steps.push({ step: "read base commit", status: ref.status });
     const sha = ref.body?.object?.sha;
+    if (ref.rateLimited) return fail("read base commit", ref.status, `the API rate limit was reached${gh.rate.reset_at ? ` (resets ${gh.rate.reset_at})` : ""}; nothing was written, run again after the reset`);
     if (ref.status !== 200 || typeof sha !== "string") return fail("read base commit", ref.status, "cannot find the base commit to branch from");
     const mk = await gh.send("POST", `/repos/${repo}/git/refs`, { ref: `refs/heads/${branch}`, sha });
     steps.push({ step: "create branch", status: mk.status });

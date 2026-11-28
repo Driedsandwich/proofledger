@@ -127,6 +127,9 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
   }
 
   // ---- 2. read and decide ----
+  // The portfolio is read first: a scan can use up the unauthenticated rate limit, and without the portfolio nothing can be written.
+  let portfolio: PortfolioState | null = null;
+  if (input.action === "pr" && input.signed_in_owner) portfolio = await readPortfolio(gh, input.signed_in_owner, input.portfolio_repo?.split("/")[1]);
   const scan = await scanTarget(gh, input.target, now, { signedIn: input.signed_in_owner });
   const claims = scan.claims;
   for (const rep of scan.repos) {
@@ -163,7 +166,6 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
   }
 
   const owner = scan.subject?.login ?? null;
-  let portfolio: PortfolioState | null = null;
   let withdrawals: Withdrawal[] = [];
   const flags: string[] = [];
   const asks: Ask[] = [];
@@ -177,8 +179,7 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
   }
   for (const c of claims) for (const f of c.flags) if (f === "fork_contribution" || f === "supported_claim") flags.push(f);
 
-  if (input.action === "pr" && owner) {
-    portfolio = await readPortfolio(gh, owner, input.portfolio_repo?.split("/")[1]);
+  if (input.action === "pr" && owner && portfolio) {
     if (portfolio.exists) {
       if (portfolio.edited_by_hand) flags.push("owner_edited_section");
       const analysed = new Set(scan.repos.filter((r) => r.authorship).map((r) => r.repo));
@@ -266,7 +267,7 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
 
   if (input.action === "pr" && portfolio) {
     if (!portfolio.exists) {
-      writes.skipped_reason = `${portfolio.repo} was not found: there is nowhere to open a pull request`;
+      writes.skipped_reason = portfolio.unreadable ? `${portfolio.repo} could not be read (${portfolio.unreadable}): no pull request was opened` : `${portfolio.repo} was not found: there is nowhere to open a pull request`;
     } else if (gate.gate === "publish_to_draft" && claims.length > 0) {
       plan = planPr({ state: portfolio, owner: owner!, claims, withdrawals: [], partialReasons: scan.partial_reasons, now });
     } else if (gate.gate === "withdraw_claim") {

@@ -23,8 +23,8 @@ export interface World {
   backend: MemoryBackend;
 }
 
-export function makeWorld(fixtures: string[], withToken = true, shared?: FixtureGitHub): World {
-  const fx = shared ?? new FixtureGitHub(fixtures.map(loadFixture));
+export function makeWorld(fixtures: string[], withToken = true, shared?: FixtureGitHub, extra: FixtureFile[] = []): World {
+  const fx = shared ?? new FixtureGitHub([...fixtures.map(loadFixture), ...extra]);
   const gh = new GitHubClient({ transport: fx.transport, token: withToken ? TEST_TOKEN : undefined });
   return { fx, gh, backend: new MemoryBackend() };
 }
