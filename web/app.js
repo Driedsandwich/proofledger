@@ -875,21 +875,20 @@
 
   // src/proofledger/policy.json
   var policy_default = {
-    version: 1,
-    description: "Proof Ledger action gate (D5). First matching row wins. impact: low = show a claim on a page; medium = open a pull request on the owner's portfolio; high = remove or downgrade an existing claim, or anything that writes under another person's name. The system never merges: every write is a pull request the owner merges.",
+    version: 2,
+    description: "Proof Ledger action gate (D5). First matching row wins. impact: low = show a claim on a page; medium = open a pull request on the owner's portfolio; high = remove or downgrade an existing claim, or anything that writes under another person's name. The system never merges: every write is a draft pull request the owner merges. The rows are general lines. The owner decides: a name that is not the owner's (or no account's) sits where the owner's would, a CV line has no evidence, the portfolio repository is missing or unreadable, the data is thin, the owner edited the section by hand, nothing was found. Existing claims that the records contradict are proposed for withdrawal in a pull request. Every other claim that evidence backs, proven or supported or weak, goes to a draft pull request.",
     rows: [
       { id: "G01-refuse-write-for-other-user", description: "A write (pull request) was asked for an account that is not the signed-in owner, or nobody is signed in: refused before any scan.", when: { flags_any: ["write_for_other_user", "write_without_signed_in_owner"] }, gate: "refuse" },
       { id: "G02-ask-owner-edited-section", description: "The owner edited the generated section by hand after the bot wrote it: never overwrite, ask.", when: { flags_any: ["owner_edited_section"] }, gate: "ask_owner" },
       { id: "G03-withdraw-contradicted-claim", description: "A claim already in the owner's portfolio is contradicted or weakened by the commit records: propose withdrawing or downgrading it in a pull request (never silent).", when: { flags_any: ["existing_claim_unbacked", "existing_claim_downgraded"] }, gate: "withdraw_claim" },
-      { id: "G04-ask-owner-stale-pr-misattribution", description: "An earlier open pull request credited commits of another account: correct it visibly and ask the owner.", when: { flags_any: ["stale_pr_misattribution"] }, gate: "ask_owner" },
-      { id: "G05-ask-owner-lookalike-account", description: "Commits are linked to an account whose name copies the owner's and the owner gets no credit: ask whether another repository was meant.", when: { flags_any: ["lookalike_without_credit"] }, gate: "ask_owner" },
-      { id: "G06-ask-owner-unverified-trailer", description: "A Co-authored-by trailer names the owner but its address links to no account: reported, not credited, ask.", when: { flags_any: ["unverified_trailer_unresolved"] }, gate: "ask_owner" },
-      { id: "G07-ask-owner-fork-contribution", description: "Only a contribution to a fork can be credited. Whether to show even a weak contribution claim is the owner's call.", when: { flags_any: ["fork_contribution"] }, gate: "ask_owner" },
-      { id: "G08-ask-owner-middle-strength", description: "The middle strength (supported) rests on a threshold the project owner has not validated; ask before it is shown or written.", when: { flags_any: ["supported_claim"] }, gate: "ask_owner" },
-      { id: "G09-ask-owner-low-confidence-write", description: "A write on thin data coverage (confidence < 0.5): ask.", when: { impact: ["medium", "high"], confidence_lt: 0.5 }, gate: "ask_owner" },
-      { id: "G10-ask-owner-nothing-to-publish", description: "Nothing evidence-backed was found: there is nothing to publish; ask what the owner expected.", when: { flags_any: ["no_claims_to_publish"] }, gate: "ask_owner" },
-      { id: "G11-publish-draft", description: "Low or medium impact with enough confidence: show the claims, or open a draft pull request the owner must merge.", when: { impact: ["low", "medium"], confidence_gte: 0.5 }, gate: "publish_to_draft" },
-      { id: "G12-show-low-confidence", description: "Showing (not writing) a claim on thin coverage: shown with its confidence.", when: { impact: ["low"] }, gate: "publish_to_draft" }
+      { id: "G04-ask-owner-name-not-the-owners", description: "The evidence points at a name or an account that is not the owner's, or at no account: an earlier pull request credited another account's commits, a near-duplicate account holds the commits, or a trailer names the owner but links to nobody. Nothing is credited on a name; ask whose it is.", when: { flags_any: ["stale_pr_misattribution", "lookalike_without_credit", "unverified_trailer_unresolved"] }, gate: "ask_owner" },
+      { id: "G05-ask-owner-unbacked-cv-line", description: "A CV line has no evidence (or a figure, an outcome or a role that commit records cannot show): the owner decides whether to drop or soften it. The CV text is never rewritten.", when: { flags_any: ["cv_line_unbacked"] }, gate: "ask_owner" },
+      { id: "G06-ask-owner-no-portfolio-repo", description: "The owner has no portfolio repository to open a pull request on. Creating a repository is a new kind of write under the owner's name: it is proposed, never done.", when: { flags_any: ["portfolio_repo_missing"] }, gate: "ask_owner" },
+      { id: "G07-ask-owner-portfolio-unreadable", description: "The portfolio repository could not be read (rate limit, error): nothing can be compared or written; ask the owner to run again.", when: { flags_any: ["portfolio_unreadable"] }, gate: "ask_owner" },
+      { id: "G08-ask-owner-thin-data-write", description: "A write on thin data coverage (confidence < 0.5): ask.", when: { impact: ["medium", "high"], confidence_lt: 0.5 }, gate: "ask_owner" },
+      { id: "G09-ask-owner-nothing-to-publish", description: "Nothing evidence-backed was found (for example an empty repository): there is nothing to publish; ask what the owner expected.", when: { flags_any: ["no_claims_to_publish"] }, gate: "ask_owner" },
+      { id: "G10-publish-draft", description: "Low or medium impact with enough confidence: show the claims, or open a draft pull request the owner must merge. Proven, supported and weak claims are all handled this way.", when: { impact: ["low", "medium"], confidence_gte: 0.5 }, gate: "publish_to_draft" },
+      { id: "G11-show-low-confidence", description: "Showing (not writing) a claim on thin coverage: shown with its confidence.", when: { impact: ["low"] }, gate: "publish_to_draft" }
     ],
     fallback: { id: "G99-ask-owner-default", gate: "ask_owner", description: "No row matched: when in doubt, the owner decides." }
   };
@@ -1099,7 +1098,7 @@
         context,
         partial,
         partial_reasons: partialR,
-        flags: [...s.strength === "supported" ? ["supported_claim"] : [], ...authorship.flags.includes("bot_commits") ? ["bot_commits"] : []]
+        flags: authorship.flags.includes("bot_commits") ? ["bot_commits"] : []
       }
     ];
   }
@@ -2035,7 +2034,8 @@ ${section}`;
       if (a.lookalikes.length > 0 && (a.outcome === "not_author" || a.outcome === "unknown")) flags.push("lookalike_without_credit");
       if (a.unverified_trailers.length > 0 && a.outcome === "unknown") flags.push("unverified_trailer_unresolved");
     }
-    for (const c of claims) for (const f of c.flags) if (f === "fork_contribution" || f === "supported_claim") flags.push(f);
+    const cvLines = bullets.filter((b) => b.verdict === "unbacked" || b.unverifiable.some((u) => u.kind === "metric" || u.kind === "outcome" || u.kind === "role"));
+    if (cvLines.length > 0) flags.push("cv_line_unbacked");
     if (input.action === "pr" && owner && portfolio) {
       if (portfolio.exists) {
         if (portfolio.edited_by_hand) flags.push("owner_edited_section");
@@ -2058,6 +2058,7 @@ ${section}`;
         if (staleMismatch.length > 0) flags.push("stale_pr_misattribution");
       }
     }
+    if (input.action === "pr" && portfolio && !portfolio.exists) flags.push(portfolio.unreadable ? "portfolio_unreadable" : "portfolio_repo_missing");
     if (claims.length === 0 && withdrawals.length === 0 && flags.length === 0) flags.push("no_claims_to_publish");
     const uniqFlags = [...new Set(flags)];
     const impact = input.action !== "pr" ? "low" : withdrawals.length > 0 ? "high" : "medium";
@@ -2078,15 +2079,19 @@ ${section}`;
     if (uniqFlags.includes("owner_edited_section")) {
       asks.push({ kind: "edited_section", text: `The generated section of ${portfolio.repo}/README.md was edited by hand after the bot wrote it (${portfolio.edit_evidence}). The edited lines were not touched and nothing was written. Reply with: "keep my wording" (only claims.json is updated by a draft pull request) or "regenerate" (a draft pull request replaces the section; you merge or close it).` });
     }
-    if (uniqFlags.includes("supported_claim")) {
-      const cs = claims.filter((c) => c.strength === "supported");
-      asks.push({ kind: "middle_strength", text: `${cs.map((c) => c.id).join(", ")}: strength "supported" (${cs[0].rule.why}). The "supported" threshold has not been validated, so it is held until you answer: show it as supported, show it as weak, or leave it out?` });
+    if (uniqFlags.includes("cv_line_unbacked")) {
+      asks.push({
+        kind: "cv_line",
+        text: `${cvLines.length} CV line(s) have nothing in the records to back them: ${cvLines.map((b) => `"${b.bullet}" (${b.unverifiable.filter((u) => u.kind !== "term").slice(0, 2).map((u) => u.part).join("; ") || b.reason})`).join(" / ")}. Proposal: drop these lines or soften them (for example remove the figure, the outcome or the role and keep what the commits show). The CV text was not rewritten and nothing was written; tell me what to do with each line.`
+      });
     }
-    if (uniqFlags.includes("fork_contribution")) {
-      for (const c of claims.filter((x) => x.flags.includes("fork_contribution"))) {
-        asks.push({ kind: "fork_contribution", text: `${c.repo} is a fork. The only creditable item is a contribution (${c.text}), strength weak. Show it, or leave it out?` });
-      }
+    if (uniqFlags.includes("portfolio_repo_missing") && portfolio) {
+      asks.push({
+        kind: "create_portfolio",
+        text: `${portfolio.repo} was not found, so there is nowhere to open a pull request${claims.length > 0 ? ` for the ${claims.length} claim(s) computed (${claims.map((c) => c.id).join(", ")})` : ""}. Proposal: create a public repository named "portfolio" under your account yourself (or pass --portfolio with the repository to use). This system never creates repositories and writes nowhere else. Nothing was written.`
+      });
     }
+    if (uniqFlags.includes("portfolio_unreadable") && portfolio) asks.push({ kind: "portfolio_unreadable", text: `${portfolio.repo} could not be read (${portfolio.unreadable}), so nothing can be compared with it or written to it. Nothing was written. Run again after the limit resets.` });
     for (const rep of scan.repos) {
       const a = rep.authorship;
       if (!a) continue;

@@ -169,7 +169,7 @@ export function extractClaims(facts: RepoFacts, authorship: Authorship, subject:
       context,
       partial,
       partial_reasons: partialR,
-      flags: [...(s.strength === "supported" ? ["supported_claim"] : []), ...(authorship.flags.includes("bot_commits") ? ["bot_commits"] : [])],
+      flags: authorship.flags.includes("bot_commits") ? ["bot_commits"] : [],
     },
   ];
 }

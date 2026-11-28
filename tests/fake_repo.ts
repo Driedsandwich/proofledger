@@ -29,6 +29,8 @@ export interface FakeRepo {
   commits: FakeCommit[];
   /** 409 "Git Repository is empty" instead of a commit list */
   empty?: boolean;
+  /** a fork of `parent` (owner/repo): its history is the upstream's, the account's own commits are the ones with its id */
+  fork?: { parent: string };
   languages?: Record<string, number>;
   description?: string;
   root?: { name: string; type: "file" | "dir" }[];
@@ -46,7 +48,7 @@ export function repoFile(o: FakeRepo): FixtureFile {
   const base = `GET /repos/${full}`;
   const r: FixtureFile["responses"] = {};
   r[`GET /users/${o.owner.login}`] = ok({ login: o.owner.login, id: o.owner.id, type: "User", name: null, created_at: "2022-01-01T00:00:00Z" });
-  r[base] = ok({ full_name: full, html_url: `https://github.invalid/${full}`, default_branch: "main", owner: { login: o.owner.login, id: o.owner.id, type: "User" }, fork: false, description: o.description ?? "", pushed_at: "2026-11-01T00:00:00Z" });
+  r[base] = ok({ full_name: full, html_url: `https://github.invalid/${full}`, default_branch: "main", owner: { login: o.owner.login, id: o.owner.id, type: "User" }, fork: !!o.fork, ...(o.fork ? { parent: { full_name: o.fork.parent, html_url: `https://github.invalid/${o.fork.parent}` } } : {}), description: o.description ?? "", pushed_at: "2026-11-01T00:00:00Z" });
   r[`${base}/languages`] = ok(o.languages ?? {});
   if (o.empty) r[`${base}/commits?per_page=100`] = { status: 409, headers: H, body: { message: "Git Repository is empty." } };
   else
@@ -58,6 +60,11 @@ export function repoFile(o: FakeRepo): FixtureFile {
         author: c.id && c.login ? { login: c.login, id: c.id, type: "User" } : null,
       })),
     );
+  if (o.fork) {
+    r[`${base}/commits?per_page=1`] = ok([r[`${base}/commits?per_page=100`]!.body instanceof Array ? (r[`${base}/commits?per_page=100`]!.body as unknown[])[0] : null]);
+    r[`${base}/commits?author=${o.owner.login}&per_page=100`] = ok((r[`${base}/commits?per_page=100`]!.body as { author: { id: number } | null }[]).filter((c) => c.author?.id === o.owner.id));
+    r[`${base}/contributors`] = ok([{ login: o.owner.login, contributions: o.commits.filter((c) => c.id === o.owner.id).length }]);
+  }
   r[`${base}/contents/`] = o.empty ? missing() : ok((o.root ?? []).map((e) => ({ name: e.name, path: e.name, type: e.type })));
   for (const [d, files] of Object.entries(o.dirs ?? {})) r[`${base}/contents/${d}`] = ok(files.map((f) => ({ name: f, path: `${d}/${f}`, type: "file" })));
   r[`${base}/contents/tests`] = o.tests && o.tests.length > 0 ? ok(o.tests.map((t) => ({ name: t.split("/").pop(), path: t, type: "file" }))) : missing();

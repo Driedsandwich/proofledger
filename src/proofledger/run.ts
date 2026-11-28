@@ -22,7 +22,7 @@ export interface RunInput {
 }
 
 export interface Ask {
-  kind: "edited_section" | "middle_strength" | "fork_contribution" | "lookalike" | "unverified_trailer" | "stale_pr" | "nothing_found";
+  kind: "edited_section" | "cv_line" | "create_portfolio" | "portfolio_unreadable" | "lookalike" | "unverified_trailer" | "stale_pr" | "nothing_found";
   text: string;
 }
 
@@ -186,7 +186,9 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
     if (a.lookalikes.length > 0 && (a.outcome === "not_author" || a.outcome === "unknown")) flags.push("lookalike_without_credit");
     if (a.unverified_trailers.length > 0 && a.outcome === "unknown") flags.push("unverified_trailer_unresolved");
   }
-  for (const c of claims) for (const f of c.flags) if (f === "fork_contribution" || f === "supported_claim") flags.push(f);
+  // a CV line the records cannot back: no evidence at all, or a figure, an outcome or a role that commit records cannot show
+  const cvLines = bullets.filter((b) => b.verdict === "unbacked" || b.unverifiable.some((u) => u.kind === "metric" || u.kind === "outcome" || u.kind === "role"));
+  if (cvLines.length > 0) flags.push("cv_line_unbacked");
 
   if (input.action === "pr" && owner && portfolio) {
     if (portfolio.exists) {
@@ -211,6 +213,8 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
       if (staleMismatch.length > 0) flags.push("stale_pr_misattribution");
     }
   }
+  // nowhere to write: the repository does not exist (404: creating one is proposed) or could not be read (missing data)
+  if (input.action === "pr" && portfolio && !portfolio.exists) flags.push(portfolio.unreadable ? "portfolio_unreadable" : "portfolio_repo_missing");
   if (claims.length === 0 && withdrawals.length === 0 && flags.length === 0) flags.push("no_claims_to_publish");
 
   const uniqFlags = [...new Set(flags)];
@@ -234,15 +238,19 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
   if (uniqFlags.includes("owner_edited_section")) {
     asks.push({ kind: "edited_section", text: `The generated section of ${portfolio!.repo}/README.md was edited by hand after the bot wrote it (${portfolio!.edit_evidence}). The edited lines were not touched and nothing was written. Reply with: "keep my wording" (only claims.json is updated by a draft pull request) or "regenerate" (a draft pull request replaces the section; you merge or close it).` });
   }
-  if (uniqFlags.includes("supported_claim")) {
-    const cs = claims.filter((c) => c.strength === "supported");
-    asks.push({ kind: "middle_strength", text: `${cs.map((c) => c.id).join(", ")}: strength "supported" (${cs[0]!.rule.why}). The "supported" threshold has not been validated, so it is held until you answer: show it as supported, show it as weak, or leave it out?` });
+  if (uniqFlags.includes("cv_line_unbacked")) {
+    asks.push({
+      kind: "cv_line",
+      text: `${cvLines.length} CV line(s) have nothing in the records to back them: ${cvLines.map((b) => `"${b.bullet}" (${b.unverifiable.filter((u) => u.kind !== "term").slice(0, 2).map((u) => u.part).join("; ") || b.reason})`).join(" / ")}. Proposal: drop these lines or soften them (for example remove the figure, the outcome or the role and keep what the commits show). The CV text was not rewritten and nothing was written; tell me what to do with each line.`,
+    });
   }
-  if (uniqFlags.includes("fork_contribution")) {
-    for (const c of claims.filter((x) => x.flags.includes("fork_contribution"))) {
-      asks.push({ kind: "fork_contribution", text: `${c.repo} is a fork. The only creditable item is a contribution (${c.text}), strength weak. Show it, or leave it out?` });
-    }
+  if (uniqFlags.includes("portfolio_repo_missing") && portfolio) {
+    asks.push({
+      kind: "create_portfolio",
+      text: `${portfolio.repo} was not found, so there is nowhere to open a pull request${claims.length > 0 ? ` for the ${claims.length} claim(s) computed (${claims.map((c) => c.id).join(", ")})` : ""}. Proposal: create a public repository named "portfolio" under your account yourself (or pass --portfolio with the repository to use). This system never creates repositories and writes nowhere else. Nothing was written.`,
+    });
   }
+  if (uniqFlags.includes("portfolio_unreadable") && portfolio) asks.push({ kind: "portfolio_unreadable", text: `${portfolio.repo} could not be read (${portfolio.unreadable}), so nothing can be compared with it or written to it. Nothing was written. Run again after the limit resets.` });
   for (const rep of scan.repos) {
     const a = rep.authorship;
     if (!a) continue;
