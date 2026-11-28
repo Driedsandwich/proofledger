@@ -17,6 +17,10 @@ Status: stage 1 built (Hack Days, 28-30 Nov 2026). The code is checked against r
   - add `--fixtures f01_tested_ci_repo.json,f10_portfolio_clean.json --as asha-dev` to run offline against the recorded fictional answers in `tests/fixed/fixtures/`.
 - Without a token GitHub allows 60 requests an hour (about 9 per repository), so a scan reads at most the 6 most recently pushed repositories and stops at the first rate-limit answer; the result is then labelled PARTIAL with the reset time.
 
+## Not built (listed in the spec)
+
+The MCP server for agents, an `undo` command and the optional LLM worker. See `docs/ACCOUNTABILITY.md`, "Known limits".
+
 ## Tests
 
 `npm test` = type check, build, then `node --test`. `tests/run_fixed.test.ts` runs the 16 fixed cases (`tests/fixed/`, not edited) and writes `docs/TEST_RESULTS.md`; `tests/proofledger.test.ts` holds the other tests. A fixed case that FAILs is marked TODO by node:test (it does not stop the run) unless `PL_STRICT=1`.

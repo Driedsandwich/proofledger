@@ -10,7 +10,7 @@ Who the system acts for, what it may touch, what it remembers, how sure it is, w
 | What the bot last wrote | `.proofledger/last_written.json` in the same pull request: blob ids of README.md and claims.json, time, idempotency key | Used to notice a hand edit (a changed blob id). |
 | Action ledger | `.state/proofledger/ledger.jsonl` (CLI, append-only) | One line per write: who, why (decision ids), before and after of the entity (`pr:<repo>#<n>`), version. An undo is a new compensating line; nothing is edited or deleted. Same code as LendLedger (`src/core/ledger.ts`). |
 | Decision log | `.state/proofledger/decisions.jsonl` | One line per D1-D5 decision with inputs, output, confidence, policy row. |
-| Last run | `.state/proofledger/last_run.json` | For `proofledger explain`. |
+| Last run | `.state/proofledger/last_run.json` | A summary kept for inspection. `proofledger explain` does not read it: it scans again, so the answer is always fresh. |
 | The page | nothing | The static page keeps no state and has no storage of its own. |
 
 No secret is stored. The token is read from `GITHUB_TOKEN`, sent only as a header to the GitHub API and never printed or written to a file.
@@ -66,10 +66,15 @@ Each question names the repository, the numbers and the two or three answers tha
 | An earlier pull request was wrong (renamed account) | The bot comments with the corrected share and asks; the pull request stays open and closable. | A `compensation` event for that pull request with the stale and corrected values. |
 | The API stops answering or the limit is reached | The result is labelled PARTIAL with what was not read and the reset time; nothing is guessed; no retry loop. A write that could not start says so and writes nothing. | An action whose backend write is not confirmed stays pending in the core ledger (`recover()` asks the backend before writing again; this build does not call `recover()` by itself yet). |
 | A write fails halfway (the branch exists, the pull request does not) | The output says which step stopped. Run again: an existing branch (HTTP 422) is reused, and the key prevents a second pull request. | The ledger event is written only after the pull request exists. |
-| A run is repeated with the same claims | No second pull request, no second branch, no duplicate comment. | Same idempotency key = owner + claim set hash. |
+| A run is repeated with the same claims | No second pull request, no second branch, no duplicate comment: while the pull request is open (its body carries the key) and after it was merged (the key is in `.proofledger/last_written.json` on the default branch). | Same idempotency key = owner + claim set hash. |
 
 ## Known limits (not hidden)
 
+- Not built although the spec lists them: the MCP server (`scan`, `audit`, `explain` for agents), an `undo` command, the optional LLM worker. The rules and the gate work without them.
+- A hand edit is noticed by the blob id of the whole README.md, so an edit outside the generated section also counts: the bot then asks every time. A person has to answer once ("keep my wording"); remembering the answer is not built.
+- The "earlier pull request credits a different share" flag fires when a share moves by more than 0.005, so ordinary new commits can also make the bot ask "did your account name change?". The question is cautious, not wrong, but noisy.
+- The near-duplicate account test (git name equal to the owner's name, login equal to a name the owner uses, or login within 2 edits) can match unrelated people with short logins; it only ever asks, it never decides.
+- With a pull request already open, a run for a second repository is merged into that pull request's `claims.json` (one open pull request, earlier claims kept); the idempotency key still covers the claim set of the run, not the union.
 - All 16 fixed cases and the extra tests run against recorded fictional answers. **Live GitHub was not called in this build**; the first real run may show differences in answers (for example a larger `actions/runs` list or private repositories that return 404).
 - The tool reads public data only. Private repositories, organisation-only repositories and contributions to other people's repositories are invisible unless they are the target.
 - Heuristics (test folders, noun-phrase matching) can miss a true match; they are written to fail on the side of "not verifiable".
