@@ -348,16 +348,20 @@ for (const c of CASES) {
   results.push(evaluate(c, rc.ctx));
 }
 
-// Controls: the script must be able to fail.
+// Controls: the script must be able to fail. They always use the fixed cases D01, D08 and D16, also when a held-out
+// file is run with PL_CASES_FILE (those cases are then run here only for the controls and are not in the results).
 const byId = (id: string) => results.find((r) => r.c.id === id);
+const FIXED_CASES = JSON.parse(readFileSync(fixedDir("cases.json"), "utf8")) as FixedCase[];
+const fixedCase = (id: string) => FIXED_CASES.find((c) => c.id === id)!;
+for (const id of ["D01", "D08", "D16"]) if (!ran.has(id)) ran.set(id, await runCase(fixedCase(id)));
 const controlTampered = (() => {
-  const d01 = CASES.find((c) => c.id === "D01")!;
+  const d01 = fixedCase("D01");
   const t: FixedCase = { ...d01, expected: { ...d01.expected, D5_gate: "ask_owner", D3_strengths: { "python@asha-dev/tiny-parser": "weak" } } };
   return evaluate(t, ran.get("D01")!.ctx).verdict;
 })();
 const controlWrongWorld = (() => {
   // D08's must-checks run against the world D16 produced: they must fail
-  const d08 = CASES.find((c) => c.id === "D08")!;
+  const d08 = fixedCase("D08");
   const res = evaluate(d08, { ...ran.get("D16")!.ctx, c: d08 });
   return res.checks.filter((k) => k.kind === "must" && k.mark === "FAIL").length;
 })();
@@ -379,7 +383,7 @@ const controlNaive = (() => {
     a.excluded = [];
     a.by_account = a.by_account.map((b) => ({ ...b }));
     forged.claims.forEach((cl) => (cl.authorship.share = 1));
-    const c = CASES.find((k) => k.id === id)!;
+    const c = fixedCase(id);
     const res = evaluate(c, { ...rc.ctx, r: forged });
     out[id] = res.checks.filter((k) => k.mark === "FAIL").length + res.dDiffs.length;
   }
