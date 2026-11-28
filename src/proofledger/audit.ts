@@ -1,0 +1,290 @@
+// D4 audit of existing text: every CV bullet gets backed / partially_backed / unbacked, with the matched evidence
+// and the exact parts that could not be checked. Verdicts are reported only; the text is never rewritten.
+//
+// A bullet is split into checkable parts: the verb (an authorship verb needs D1 = author), languages, tests, CI
+// (and "runs the tests", "on every push", read from the workflow file), releases, numbers with a unit (need a
+// measurement in the evidence) and the remaining noun phrases (need a match in commit messages by the owner, repo
+// name and description, or file paths). A README sentence is data and never evidence.
+//   backed           every checkable part has evidence (and at least one content part exists)
+//   partially_backed some parts have evidence and some do not (the unmatched parts are named)
+//   unbacked         the owner is not the author of anything it describes, or no part has evidence
+import { fileText, type GitHubClient } from "../github/client";
+import type { Account, BulletVerdict, Evidence, RepoReport } from "./types";
+
+const AUTHORSHIP_VERBS = new Set(["built", "implemented", "created", "developed", "designed", "wrote", "authored", "engineered", "added", "shipped", "launched", "architected", "coded", "programmed", "founded"]);
+const LANGS = [
+  "JavaScript", "TypeScript", "Python", "Rust", "Java", "Kotlin", "Swift", "Ruby", "PHP", "Scala", "Haskell", "Elixir", "Dart", "Lua", "Perl", "Julia",
+  "C++", "C#", "Go", "C", "R", "HTML", "CSS", "SQL", "Shell", "Bash", "Solidity", "Zig",
+];
+const CASE_SENSITIVE_LANGS = new Set(["Go", "C", "R", "SQL"]);
+const STOP = new Set(
+  ("a an the and or of for in on at to by with without from into over under per as is are was were be been that which who this these those it its their our my " +
+    "using use used handling supports supporting support enabling provides providing running allowing ensuring achieving serving managing based new several multiple various " +
+    "project projects application applications app apps tool tools system systems solution solutions software code codebase feature features team teams every each all " +
+    "while through via across more less than also both can will helped help").split(/\s+/),
+);
+
+export function tokens(s: string): string[] {
+  return s
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[^a-z0-9+#]+/)
+    .filter(Boolean);
+}
+
+function stem(w: string): string {
+  if (w.length > 5 && w.endsWith("ing")) return w.slice(0, -3);
+  if (w.length > 4 && w.endsWith("er")) return w.slice(0, -2);
+  if (w.length > 4 && w.endsWith("ed")) return w.slice(0, -2);
+  if (w.length > 3 && w.endsWith("s")) return w.slice(0, -1);
+  return w;
+}
+
+function wordInBag(w: string, bag: Set<string>): boolean {
+  const st = stem(w);
+  if (st.length <= 4) return bag.has(w) || bag.has(st);
+  for (const t of bag) if (t.startsWith(st)) return true;
+  return false;
+}
+
+interface Part {
+  kind: "authorship" | "language" | "tests" | "ci" | "ci_runs_tests" | "ci_trigger" | "release" | "metric" | "term";
+  text: string;
+}
+
+export function parseBullet(raw: string): { verb: string; text: string; parts: Part[] } {
+  const text = raw.replace(/^\s*(?:[-*•・]|\d+[.)])\s*/, "").trim();
+  const parts: Part[] = [];
+  let w = text;
+  const take = (re: RegExp, kind: Part["kind"]) => {
+    w = w.replace(re, (m) => {
+      parts.push({ kind, text: m.trim() });
+      return " ".repeat(m.length);
+    });
+  };
+  const verbMatch = /^\s*([A-Za-z]+)/.exec(text);
+  const verb = verbMatch ? verbMatch[1]! : "";
+  if (verbMatch) w = " ".repeat(verbMatch[0].length) + w.slice(verbMatch[0].length);
+  if (AUTHORSHIP_VERBS.has(verb.toLowerCase())) parts.push({ kind: "authorship", text: verb });
+
+  take(/\b\d[\d,.]*\s?(?:k|m|b|x|%)?\+?\s*(?:requests?|reqs?|users?|customers?|downloads?|stars?|ms|milliseconds|qps|rps|rows|records|messages|events|developers|installs?|visitors|percent|%)(?:\s+(?:per|\/|a)\s+(?:second|sec|s|minute|min|day|hour))?/gi, "metric");
+  take(/\b(?:reduc|improv|increas|cut|boost|sp[ei]d)\w*\s+[\w\s-]{0,30}?\bby\s+\d[\d,.]*\s?(?:%|x|percent)?/gi, "metric");
+  take(/\bon\s+(?:every|each)\s+(?:push|commit|pull request|pr|merge)\b|\bon\s+push\b/gi, "ci_trigger");
+  take(/\bruns?\s+(?:the\s+)?(?:whole\s+|full\s+|entire\s+)?(?:test suite|tests?)\b/gi, "ci_runs_tests");
+  take(/\bcontinuous integration\b|\bCI\/CD\b|\bGitHub Actions\b|\bCI\b|\bworkflows?\b/gi, "ci");
+  take(/\b(?:automated |unit |integration |end-to-end )?(?:tests?|test suite|testing)\b/gi, "tests");
+  take(/\breleases?\b|\bpublished\b/gi, "release");
+  for (const l of LANGS) {
+    const esc = l.replace(/[+#.]/g, "\\$&");
+    const re = CASE_SENSITIVE_LANGS.has(l) ? new RegExp(`(?<![\\w+#])${esc}(?![\\w+#])`, "g") : new RegExp(`(?<![\\w+#])${esc}(?![\\w+#])`, "gi");
+    take(re, "language");
+  }
+  // what is left: noun phrases split at stop words
+  const words = w.split(/[^A-Za-z0-9+#-]+/).filter(Boolean);
+  let cur: string[] = [];
+  const flush = () => {
+    if (cur.length > 0) parts.push({ kind: "term", text: cur.join(" ") });
+    cur = [];
+  };
+  for (const word of words) {
+    const lw = word.toLowerCase();
+    if (STOP.has(lw) || /^\d+$/.test(lw) || lw.length < 2) flush();
+    else cur.push(word);
+  }
+  flush();
+  return { verb, text, parts };
+}
+
+interface RepoView {
+  rep: RepoReport;
+  haystack: Set<string>;
+  commitsBy: { sha: string; url: string; tokens: Set<string> }[];
+  pathHits: Map<string, string>; // token -> url
+  extraPaths: string[];
+}
+
+function buildView(rep: RepoReport, subject: Account): RepoView {
+  const f = rep.facts!;
+  const hay = new Set<string>();
+  const add = (s: string) => tokens(s).forEach((t) => hay.add(t));
+  const pathHits = new Map<string, string>();
+  const addPath = (path: string) => {
+    for (const t of tokens(path)) {
+      hay.add(t);
+      if (!pathHits.has(t)) pathHits.set(t, `${f.html_url}/blob/${f.default_branch}/${path}`);
+    }
+  };
+  add(f.full_name.split("/")[1] ?? "");
+  add(f.description);
+  for (const e of f.root) addPath(e.path);
+  for (const p of f.tests.paths) addPath(p);
+  for (const p of f.ci.workflows) addPath(p);
+  const commitsBy: RepoView["commitsBy"] = [];
+  const mine = [...(f.author_query ?? []), ...f.commits].filter((c) => c.account_id === subject.id);
+  const seen = new Set<string>();
+  for (const c of mine) {
+    if (seen.has(c.sha)) continue;
+    seen.add(c.sha);
+    const first = c.message.split("\n")[0]!;
+    const t = new Set(tokens(first));
+    t.forEach((x) => hay.add(x));
+    commitsBy.push({ sha: c.sha, url: c.url, tokens: t });
+  }
+  return { rep, haystack: hay, commitsBy, pathHits, extraPaths: [] };
+}
+
+const ev = (type: Evidence["type"], label: string, url: string, ref?: string): Evidence => ({ type, label, url, ...(ref ? { ref } : {}) });
+
+async function evaluateOnRepo(gh: GitHubClient, bullet: ReturnType<typeof parseBullet>, rep: RepoReport, subject: Account): Promise<BulletVerdict> {
+  const f = rep.facts!;
+  const a = rep.authorship!;
+  const view = buildView(rep, subject);
+  const matched: BulletVerdict["matched"] = [];
+  const unverifiable: BulletVerdict["unverifiable"] = [];
+  const mineCommits = a.subject_commits.length > 0 ? a.subject_commits : a.trailer_commits;
+  const base = { bullet: bullet.text, verb: bullet.verb, repo: f.full_name };
+  const commitEv = (n: number) => mineCommits.slice(0, n).map((c) => ev("commit", `commit ${c.sha.slice(0, 7)}`, c.url, c.sha));
+  const hasAuthorVerb = bullet.parts.some((p) => p.kind === "authorship");
+
+  // the owner must be the author (or a credited co-author) of what the bullet describes
+  if (a.outcome === "not_author" || a.outcome === "unknown") {
+    return {
+      ...base,
+      verdict: "unbacked",
+      matched: [],
+      unverifiable: [{ part: bullet.text, reason: a.outcome === "not_author" ? `by account id the owner authored ${a.counts.subject} of ${a.counts.human} commits in ${f.full_name}; a README or CV sentence is not authorship` : "authorship could not be established from commit metadata" }],
+      reason: `D1 for ${f.full_name} is ${a.outcome} (${a.rule})`,
+    };
+  }
+  if (hasAuthorVerb) {
+    if (a.outcome === "author") matched.push({ part: bullet.parts.find((p) => p.kind === "authorship")!.text, kind: "authorship", evidence: commitEv(3), note: `${a.counts.subject} of ${a.counts.human} human commits are by this account` });
+    else unverifiable.push({ part: bullet.parts.find((p) => p.kind === "authorship")!.text, reason: `the owner is a co-author of ${f.full_name}, not its main author` });
+  }
+
+  let content = 0;
+  for (const p of bullet.parts) {
+    switch (p.kind) {
+      case "authorship":
+        break;
+      case "language": {
+        content++;
+        const key = Object.keys(f.languages).find((k) => k.toLowerCase() === p.text.toLowerCase());
+        if (key) matched.push({ part: p.text, kind: "language", evidence: [ev("language", `${key}: ${f.languages[key]!.toLocaleString("en-US")} bytes`, f.html_url)], note: "language bytes are context; the commits above are the authorship evidence" });
+        else unverifiable.push({ part: p.text, reason: `${p.text} is not among the languages GitHub reports for ${f.full_name}` });
+        break;
+      }
+      case "tests":
+        content++;
+        if (f.tests.present) matched.push({ part: p.text, kind: "tests", evidence: f.tests.paths.slice(0, 4).map((t) => ev("tests", t, `${f.html_url}/blob/${f.default_branch}/${t}`, t)) });
+        else unverifiable.push({ part: p.text, reason: "no tests were found in the repository" });
+        break;
+      case "ci":
+        content++;
+        if (f.ci.workflows.length > 0) {
+          const e = f.ci.workflows.slice(0, 2).map((w) => ev("workflow", w, `${f.html_url}/blob/${f.default_branch}/${w}`, w));
+          if (f.ci.latest) e.push(ev("ci_run", `CI run ${f.ci.latest.id} (${f.ci.latest.conclusion})`, f.ci.latest.url, String(f.ci.latest.id)));
+          matched.push({ part: p.text, kind: "ci", evidence: e });
+        } else unverifiable.push({ part: p.text, reason: "no CI workflow was found in the repository" });
+        break;
+      case "ci_runs_tests":
+      case "ci_trigger": {
+        content++;
+        const wf = f.ci.workflows[0];
+        let text: string | null = null;
+        if (wf) {
+          const r = await gh.get(`/repos/${f.full_name}/contents/${wf}`);
+          text = r.status === 200 ? fileText(r) : null;
+        }
+        if (!wf || text === null) {
+          unverifiable.push({ part: p.text, reason: wf ? `the workflow file ${wf} could not be read` : "no CI workflow was found" });
+        } else {
+          const ok = p.kind === "ci_runs_tests" ? /\btest/i.test(text) : /\bpush\b/i.test(text.split(/\n(?=jobs:)/)[0] ?? text);
+          if (ok) matched.push({ part: p.text, kind: p.kind, evidence: [ev("workflow", wf, `${f.html_url}/blob/${f.default_branch}/${wf}`, wf)], note: p.kind === "ci_runs_tests" ? "the workflow file runs a test command" : "the workflow file is triggered on push" });
+          else unverifiable.push({ part: p.text, reason: `${wf} does not show ${p.kind === "ci_runs_tests" ? "a test command" : "a push trigger"}` });
+        }
+        break;
+      }
+      case "release": {
+        content++;
+        const rel = f.releases.filter((r) => !r.draft && r.author_id === subject.id);
+        if (rel.length > 0) matched.push({ part: p.text, kind: "release", evidence: rel.slice(0, 3).map((r) => ev("release", `release ${r.tag}`, r.url, r.tag)) });
+        else unverifiable.push({ part: p.text, reason: "no published release by the owner was found" });
+        break;
+      }
+      case "metric": {
+        content++;
+        const num = /\d[\d,.]*\s?(?:k|m|b|x|%)?/i.exec(p.text)?.[0]?.replace(/\s+/g, "").toLowerCase() ?? "";
+        const benchPath = [...view.pathHits.keys()].find((t) => /^(bench|benchmark|benchmarks|load|loadtest|perf|performance|stress|k6|locust|profil)/.test(t));
+        const msg = num ? view.commitsBy.find((c) => [...c.tokens].some((t) => t === num.replace(/[,.]$/, ""))) : undefined;
+        if (benchPath) matched.push({ part: p.text, kind: "metric", evidence: [ev("tests", benchPath, view.pathHits.get(benchPath)!)], note: "a benchmark or load-test path exists; the number itself is not checked against it" });
+        else if (msg) matched.push({ part: p.text, kind: "metric", evidence: [ev("commit", `commit ${msg.sha.slice(0, 7)}`, msg.url, msg.sha)] });
+        else unverifiable.push({ part: p.text, reason: `a figure with a unit, but no benchmark, load test or recorded measurement exists in the repository evidence (${f.full_name})` });
+        break;
+      }
+      case "term": {
+        const words = p.text.split(/\s+/).filter((x) => x.length >= 2);
+        if (words.length === 0) break;
+        content++;
+        const missing = words.filter((x) => !wordInBag(x.toLowerCase(), view.haystack));
+        if (missing.length === 0) {
+          const e: Evidence[] = [];
+          for (const c of view.commitsBy) if (words.some((x) => wordInBag(x.toLowerCase(), c.tokens))) { e.push(ev("commit", `commit ${c.sha.slice(0, 7)}`, c.url, c.sha)); if (e.length >= 3) break; }
+          const stems = words.map((x) => stem(x.toLowerCase()));
+          for (const [t, url] of view.pathHits) if (stems.some((s) => t.startsWith(s)) && e.length < 5) e.push(ev("tests", url.split("/blob/")[1]?.split("/").slice(1).join("/") ?? t, url));
+          // look inside a matching root directory for the file level evidence (one request per directory, at most two)
+          const dir = f.root.find((r) => r.type === "dir" && stems.some((s) => tokens(r.name).some((t) => t.startsWith(s))));
+          if (dir && !view.extraPaths.includes(dir.path) && view.extraPaths.length < 2) {
+            view.extraPaths.push(dir.path);
+            const r = await gh.get(`/repos/${f.full_name}/contents/${dir.path}`);
+            if (r.status === 200 && Array.isArray(r.body)) for (const x of r.body.slice(0, 4)) e.push(ev("tests", String(x.path), `${f.html_url}/blob/${f.default_branch}/${x.path}`, String(x.path)));
+          }
+          matched.push({ part: p.text, kind: "term", evidence: e });
+        } else unverifiable.push({ part: p.text, reason: `nothing in the owner's commit messages, the repository name, description or file paths mentions ${missing.map((m) => `"${m}"`).join(", ")}` });
+        break;
+      }
+    }
+  }
+
+  let verdict: BulletVerdict["verdict"];
+  let reason: string;
+  if (content === 0 && !matched.some((m) => m.kind !== "authorship")) {
+    verdict = "unbacked";
+    reason = "nothing in this bullet can be checked against public records";
+  } else if (matched.filter((m) => m.kind !== "authorship").length === 0) {
+    verdict = "unbacked";
+    reason = "no checkable part of this bullet has evidence";
+  } else if (unverifiable.length === 0) {
+    verdict = "backed";
+    reason = `every checkable part is backed by evidence in ${f.full_name}`;
+  } else {
+    verdict = "partially_backed";
+    reason = `${matched.length} part(s) backed, ${unverifiable.length} not: ${unverifiable.map((u) => `"${u.part}"`).join(", ")}`;
+  }
+  return { ...base, verdict, matched, unverifiable, reason };
+}
+
+const VRANK = { backed: 3, partially_backed: 2, unbacked: 1 } as const;
+
+export async function auditBullets(gh: GitHubClient, bullets: string[], reports: RepoReport[], subject: Account): Promise<BulletVerdict[]> {
+  const usable = reports.filter((r) => r.facts && r.authorship);
+  const out: BulletVerdict[] = [];
+  for (const raw of bullets) {
+    const text = raw.trim();
+    if (!text) continue;
+    const parsed = parseBullet(text);
+    if (usable.length === 0) {
+      out.push({ bullet: parsed.text, verb: parsed.verb, verdict: "unbacked", matched: [], unverifiable: [{ part: parsed.text, reason: "no repository could be read, so nothing can be checked" }], repo: null, reason: "no repository analysed" });
+      continue;
+    }
+    let best: BulletVerdict | null = null;
+    // prefer repositories the owner authored; cap the work per bullet
+    const order = [...usable].sort((x, y) => Number(y.authorship!.outcome === "author") - Number(x.authorship!.outcome === "author")).slice(0, 8);
+    for (const rep of order) {
+      const v = await evaluateOnRepo(gh, parsed, rep, subject);
+      if (!best || VRANK[v.verdict] > VRANK[best.verdict] || (VRANK[v.verdict] === VRANK[best.verdict] && v.matched.length > best.matched.length)) best = v;
+      if (v.verdict === "backed") break;
+    }
+    out.push(best!);
+  }
+  return out;
+}

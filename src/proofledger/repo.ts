@@ -165,6 +165,7 @@ export async function fetchRepoFacts(
     commits_truncated: full && (total === null || total > commits.length),
     author_query: authorQuery,
     contributors,
+    root: rootEntries.map((e) => ({ name: String(e.name), type: String(e.type), path: String(e.path) })),
     tests: { present: testPaths.length > 0, paths: testPaths, dirs_checked: dirsChecked },
     ci: {
       workflows,

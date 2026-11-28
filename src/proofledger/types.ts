@@ -80,6 +80,7 @@ export interface RepoFacts {
   /** commits by the subject found with the author= query (fork or truncated history), verified by account id */
   author_query: CommitInfo[] | null;
   contributors: { login: string; contributions: number }[] | null;
+  root: { name: string; type: string; path: string }[];
   tests: { present: boolean; paths: string[]; dirs_checked: { path: string; status: number }[] };
   ci: { workflows: string[]; runs: WorkflowRun[]; latest: WorkflowRun | null; green: boolean; workflow_lookup: number; runs_lookup: number };
   releases: ReleaseInfo[];
