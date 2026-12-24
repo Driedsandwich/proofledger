@@ -250,23 +250,26 @@ export function mount(deps: MountDeps): { run: (action: "scan" | "audit") => Pro
     return box;
   }
 
-  async function prRun(apply: boolean): Promise<void> {
+  async function prRun(shown?: { target: string; bullets: string[]; fingerprint: string }): Promise<void> {
+    const apply = shown !== undefined;
     const st = ownerStatus();
     const s = lastRun?.scan;
     if (!st.enabled || !s || !s.subject || owner.state !== "ok" || !token) return;
     const out = $("pr-out");
-    const bullets = readBullets();
+    const bullets = shown?.bullets ?? readBullets();
+    const target = shown?.target ?? lastTarget;
     clear(out);
     out.append(el("p", apply ? "Opening the draft pull request..." : "Planning the draft pull request (nothing is sent)..."));
     const gh = new GitHubClient({ transport, token });
     try {
-      const r = await runAction({ action: "pr", target: lastTarget, signed_in_owner: owner.login, cv_bullets: bullets, apply }, { gh, now: deps.now(), backend: new PageBackend() });
+      const r = await runAction({ action: "pr", target, signed_in_owner: owner.login, cv_bullets: bullets, apply, ...(shown ? { shown_plan: shown.fingerprint } : {}) }, { gh, now: deps.now(), backend: new PageBackend() });
       clear(out);
       out.append(prResultView(r, apply));
-      if (!apply && !r.refused && r.writes.planned.length > 0 && r.writes.planned.some((w) => w.method !== "-") && r.gate.gate !== "ask_owner") {
+      if (!apply && r.plan && !r.refused && r.writes.planned.length > 0 && r.writes.planned.some((w) => w.method !== "-") && r.gate.gate !== "ask_owner") {
         const go = el("button", "Yes, open this draft pull request", "primary");
         go.type = "button";
-        go.addEventListener("click", () => void prRun(true));
+        const confirmed = { target, bullets, fingerprint: r.plan.fingerprint };
+        go.addEventListener("click", () => void prRun(confirmed));
         out.append(go, el("span", " Opens a draft pull request on your own portfolio repo. Nothing changes until you merge it.", "hint"));
       }
     } catch (err) {
@@ -400,6 +403,7 @@ export function mount(deps: MountDeps): { run: (action: "scan" | "audit") => Pro
       const before = transport.sent();
       const r = await runAction({ action: action === "audit" ? "audit" : "scan", target, signed_in_owner: null, cv_bullets: action === "audit" || bullets.length > 0 ? bullets : [], apply: false }, { gh, now: deps.now(), backend: new PageBackend() });
       lastTarget = target;
+      clear($("pr-out")); // a plan for the previous target must not stay next to the new result
       render(r, transport.sent() - before);
       status.textContent = "";
     } catch (err) {
@@ -436,7 +440,7 @@ export function mount(deps: MountDeps): { run: (action: "scan" | "audit") => Pro
   $("open-full-cv").addEventListener("click", () => showTab("cv"));
   $("check-token").addEventListener("click", () => void checkToken());
   $("forget-token").addEventListener("click", forgetToken);
-  $("pr-preview").addEventListener("click", () => void prRun(false));
+  $("pr-preview").addEventListener("click", () => void prRun());
   refreshOwner();
 
   return { run: go, owner: () => owner };

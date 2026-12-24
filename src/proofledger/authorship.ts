@@ -40,7 +40,9 @@ export async function decideAuthorship(gh: GitHubClient, facts: RepoFacts, subje
   const subjectBySha = new Map<string, CommitInfo>();
   for (const c of humans) if (mine(c)) subjectBySha.set(c.sha, c);
   if (facts.author_query) for (const c of facts.author_query) if (mine(c) && !c.is_bot) subjectBySha.set(c.sha, c);
-  const A = subjectBySha.size;
+  // a full author= page shows 100 commits at most; the Link header gives the real number
+  const moreThanPage = (facts.author_total ?? 0) > subjectBySha.size;
+  const A = moreThanPage ? Math.min(facts.author_total!, facts.commits_total ?? facts.author_total!) : subjectBySha.size;
 
   const commitsFailed = facts.gaps.some((g) => g.endpoint.startsWith("/commits?per_page=100"));
   const byAccount = new Map<string, { login: string | null; id: number | null; commits: number; bot: boolean }>();
@@ -249,7 +251,7 @@ export async function decideAuthorship(gh: GitHubClient, facts: RepoFacts, subje
     counts: {
       total,
       seen: seen.length,
-      human: humans.length,
+      human: moreThanPage ? (total ?? humans.length) : humans.length,
       bot: bots.length,
       subject: A,
       other_accounts: humans.filter((c) => c.account_id !== null && !mine(c)).length,

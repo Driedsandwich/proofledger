@@ -55,8 +55,13 @@ export async function readPortfolio(gh: GitHubClient, owner: string, name = "por
   const r = await gh.get(`/repos/${repo}`);
   if (r.status !== 200) return { ...empty, unreadable: r.status === 404 ? null : r.rateLimited ? "the API rate limit was reached" : r.error ?? `HTTP ${r.status}` };
   const st: PortfolioState = { ...empty, exists: true, default_branch: String(r.body?.default_branch ?? "main") };
+  // a record that could not be read is not the same as one that is absent: writing on that guess could open a second
+  // pull request or drop the owner's text, so the portfolio counts as unreadable and nothing is written
+  const unread = (r: { status: number; rateLimited?: boolean; error?: string }, what: string): PortfolioState => ({ ...empty, unreadable: `${what}: ${r.rateLimited ? "the API rate limit was reached" : r.error ?? `HTTP ${r.status}`}` });
+  const absentOrRead = (r: { status: number }) => r.status === 200 || r.status === 404;
   const prs = await gh.get(`/repos/${repo}/pulls?state=open`);
-  if (prs.status === 200 && Array.isArray(prs.body)) {
+  if (prs.status !== 200 || !Array.isArray(prs.body)) return unread(prs, "the list of open pull requests");
+  {
     st.open_prs = prs.body.map((p: any) => ({
       number: Number(p.number),
       title: String(p.title ?? ""),
@@ -69,11 +74,13 @@ export async function readPortfolio(gh: GitHubClient, owner: string, name = "por
     }));
   }
   const rd = await gh.get(`/repos/${repo}/contents/README.md`);
+  if (!absentOrRead(rd)) return unread(rd, "README.md");
   if (rd.status === 200) {
     const t = fileText(rd);
     if (t !== null) st.readme = { text: t, sha: String(rd.body?.sha ?? blobSha(t)) };
   }
   const cj = await gh.get(`/repos/${repo}/contents/claims.json`);
+  if (!absentOrRead(cj)) return unread(cj, "claims.json");
   if (cj.status === 200) {
     const j = fileJson(cj);
     if (j && typeof j === "object") st.claims_json = { json: j, sha: String(cj.body?.sha ?? "") };
@@ -81,6 +88,7 @@ export async function readPortfolio(gh: GitHubClient, owner: string, name = "por
   st.has_markers = !!st.readme && st.readme.text.includes(START) && st.readme.text.includes(END);
   if (st.has_markers) {
     const lw = await gh.get(`/repos/${repo}/contents/.proofledger/last_written.json`);
+    if (!absentOrRead(lw)) return unread(lw, ".proofledger/last_written.json");
     if (lw.status === 200) {
       // the real API sends base64 text; the recorded fixture sends the fields as the body itself
       st.last_written = fileJson(lw) ?? (typeof lw.body?.readme_blob_sha === "string" ? lw.body : null);
@@ -107,8 +115,9 @@ export async function readPortfolio(gh: GitHubClient, owner: string, name = "por
   return st;
 }
 
-export function isOwnPr(p: PrInfo): boolean {
-  return p.head_ref.startsWith("proofledger/");
+/** Ours = on a proofledger/ branch AND opened by the owner (whose token is used) or by the bot account. The branch name alone is not enough: anyone with write access can use it. */
+export function isOwnPr(p: PrInfo, owner: string): boolean {
+  return p.head_ref.startsWith("proofledger/") && (p.user_login.toLowerCase() === owner.toLowerCase() || p.user_type === "Bot");
 }
 
 export function keyOf(body: string): string | null {
@@ -219,6 +228,8 @@ export interface PrPlan {
   already_merged: boolean;
   withdrawals: Withdrawal[];
   partial: boolean;
+  /** identifies everything this plan would write, apart from the time of the run: the confirming click carries it back */
+  fingerprint: string;
 }
 
 export function planPr(args: {
@@ -284,13 +295,17 @@ export function planPr(args: {
     { path: "README.md", content: readmeText, existing_sha: state.readme?.sha ?? null },
     { path: ".proofledger/last_written.json", content: lastWritten, existing_sha: state.last_written ? state.last_written_sha ?? "exists" : null },
   ];
-  const mine = state.open_prs.filter(isOwnPr);
+  const mine = state.open_prs.filter((p) => isOwnPr(p, owner));
   const same = mine.find((p) => keyOf(p.body) === key);
   const base = { owner, portfolio_repo: state.repo, key, branch: `proofledger/claims-${hash.slice(0, 8)}`, title, body: L.join("\n"), files, withdrawals, partial };
-  if (same) return { ...base, mode: "no_change", existing_pr: same, already_merged: false };
-  if (state.last_written?.key === key && mine.length === 0) return { ...base, mode: "no_change", existing_pr: null, already_merged: true };
-  if (mine.length > 0) return { ...base, mode: "update_existing", existing_pr: mine[0]!, already_merged: false };
-  return { ...base, mode: "create", existing_pr: null, already_merged: false };
+  const done = (mode: PrPlan["mode"], existing_pr: PrInfo | null, already_merged: boolean): PrPlan => {
+    const timeless = files.filter((f) => f.path !== ".proofledger/last_written.json").map((f) => [f.path, f.content.replaceAll(now, "").replaceAll(now.slice(0, 10), "")]);
+    return { ...base, mode, existing_pr, already_merged, fingerprint: shortHash(stableStringify({ repo: state.repo, mode, pr: existing_pr?.number ?? null, title, body: base.body, files: timeless }), 16) };
+  };
+  if (same) return done("no_change", same, false);
+  if (state.last_written?.key === key && mine.length === 0) return done("no_change", null, true);
+  if (mine.length > 0) return done("update_existing", mine[0]!, false);
+  return done("create", null, false);
 }
 
 export interface ApplyOutcome {
@@ -312,6 +327,8 @@ export async function applyPlan(gh: GitHubClient, plan: PrPlan, state: Portfolio
   let branch = plan.branch;
   let reuse = false;
   if (plan.mode === "create") {
+    const taken = state.open_prs.find((p) => p.head_ref === branch);
+    if (taken) return fail("create branch", 0, `the branch ${branch} already belongs to pull request #${taken.number}, opened by ${taken.user_login || "another account"}`);
     const ref = await gh.get(`/repos/${repo}/git/ref/heads/${encodeURIComponent(state.default_branch)}`);
     steps.push({ step: "read base commit", status: ref.status });
     const sha = ref.body?.object?.sha;

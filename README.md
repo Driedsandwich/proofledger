@@ -15,7 +15,7 @@ Status: stage 1 built (Hack Days, 28-30 Nov 2026). The code is checked against r
   - `node dist/cli.js pr --owner <me> --dry-run` (or `--apply` with `GITHUB_TOKEN` set: opens a DRAFT pull request on `<me>/portfolio`; the owner merges, the system never does)
   - `node dist/cli.js explain <claim-id> --target <user|owner/repo>`
   - add `--fixtures f01_tested_ci_repo.json,f10_portfolio_clean.json --as asha-dev` to run offline against the recorded fictional answers in `tests/fixed/fixtures/`.
-- Without a token GitHub allows 60 requests an hour (about 9 per repository), so a scan reads at most the 6 most recently pushed repositories and stops at the first rate-limit answer; the result is then labelled PARTIAL with the reset time.
+- Without a token GitHub allows 60 requests an hour (about 9 per repository), so a scan reads at most 6 repositories (the account's own before its forks, the most recently pushed first) and stops at the first rate-limit answer; the result is then labelled PARTIAL with the reset time.
 
 ## Not built (listed in the spec)
 
