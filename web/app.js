@@ -1123,8 +1123,11 @@
     const r = await gh.get(`/repos/${repo}`);
     if (r.status !== 200) return { ...empty, unreadable: r.status === 404 ? null : r.rateLimited ? "the API rate limit was reached" : r.error ?? `HTTP ${r.status}` };
     const st = { ...empty, exists: true, default_branch: String(r.body?.default_branch ?? "main") };
+    const unread = (r2, what) => ({ ...empty, unreadable: `${what}: ${r2.rateLimited ? "the API rate limit was reached" : r2.error ?? `HTTP ${r2.status}`}` });
+    const absentOrRead = (r2) => r2.status === 200 || r2.status === 404;
     const prs = await gh.get(`/repos/${repo}/pulls?state=open`);
-    if (prs.status === 200 && Array.isArray(prs.body)) {
+    if (prs.status !== 200 || !Array.isArray(prs.body)) return unread(prs, "the list of open pull requests");
+    {
       st.open_prs = prs.body.map((p) => ({
         number: Number(p.number),
         title: String(p.title ?? ""),
@@ -1137,11 +1140,13 @@
       }));
     }
     const rd = await gh.get(`/repos/${repo}/contents/README.md`);
+    if (!absentOrRead(rd)) return unread(rd, "README.md");
     if (rd.status === 200) {
       const t = fileText(rd);
       if (t !== null) st.readme = { text: t, sha: String(rd.body?.sha ?? blobSha(t)) };
     }
     const cj = await gh.get(`/repos/${repo}/contents/claims.json`);
+    if (!absentOrRead(cj)) return unread(cj, "claims.json");
     if (cj.status === 200) {
       const j = fileJson(cj);
       if (j && typeof j === "object") st.claims_json = { json: j, sha: String(cj.body?.sha ?? "") };
@@ -1149,6 +1154,7 @@
     st.has_markers = !!st.readme && st.readme.text.includes(START) && st.readme.text.includes(END);
     if (st.has_markers) {
       const lw = await gh.get(`/repos/${repo}/contents/.proofledger/last_written.json`);
+      if (!absentOrRead(lw)) return unread(lw, ".proofledger/last_written.json");
       if (lw.status === 200) {
         st.last_written = fileJson(lw) ?? (typeof lw.body?.readme_blob_sha === "string" ? lw.body : null);
         st.last_written_sha = typeof lw.body?.sha === "string" ? lw.body.sha : null;
@@ -1172,8 +1178,8 @@
     }
     return st;
   }
-  function isOwnPr(p) {
-    return p.head_ref.startsWith("proofledger/");
+  function isOwnPr(p, owner) {
+    return p.head_ref.startsWith("proofledger/") && (p.user_login.toLowerCase() === owner.toLowerCase() || p.user_type === "Bot");
   }
   function keyOf(body) {
     const m = /proofledger-key:\s*(\S+)/.exec(body);
@@ -1294,13 +1300,17 @@ ${section}`;
       { path: "README.md", content: readmeText, existing_sha: state.readme?.sha ?? null },
       { path: ".proofledger/last_written.json", content: lastWritten, existing_sha: state.last_written ? state.last_written_sha ?? "exists" : null }
     ];
-    const mine = state.open_prs.filter(isOwnPr);
+    const mine = state.open_prs.filter((p) => isOwnPr(p, owner));
     const same = mine.find((p) => keyOf(p.body) === key);
     const base = { owner, portfolio_repo: state.repo, key, branch: `proofledger/claims-${hash.slice(0, 8)}`, title, body: L.join("\n"), files, withdrawals, partial };
-    if (same) return { ...base, mode: "no_change", existing_pr: same, already_merged: false };
-    if (state.last_written?.key === key && mine.length === 0) return { ...base, mode: "no_change", existing_pr: null, already_merged: true };
-    if (mine.length > 0) return { ...base, mode: "update_existing", existing_pr: mine[0], already_merged: false };
-    return { ...base, mode: "create", existing_pr: null, already_merged: false };
+    const done = (mode, existing_pr, already_merged) => {
+      const timeless = files.filter((f) => f.path !== ".proofledger/last_written.json").map((f) => [f.path, f.content.replaceAll(now, "").replaceAll(now.slice(0, 10), "")]);
+      return { ...base, mode, existing_pr, already_merged, fingerprint: shortHash(stableStringify({ repo: state.repo, mode, pr: existing_pr?.number ?? null, title, body: base.body, files: timeless }), 16) };
+    };
+    if (same) return done("no_change", same, false);
+    if (state.last_written?.key === key && mine.length === 0) return done("no_change", null, true);
+    if (mine.length > 0) return done("update_existing", mine[0], false);
+    return done("create", null, false);
   }
   async function applyPlan(gh, plan, state) {
     const steps = [];
@@ -1310,6 +1320,8 @@ ${section}`;
     let branch = plan.branch;
     let reuse = false;
     if (plan.mode === "create") {
+      const taken = state.open_prs.find((p) => p.head_ref === branch);
+      if (taken) return fail("create branch", 0, `the branch ${branch} already belongs to pull request #${taken.number}, opened by ${taken.user_login || "another account"}`);
       const ref = await gh.get(`/repos/${repo}/git/ref/heads/${encodeURIComponent(state.default_branch)}`);
       steps.push({ step: "read base commit", status: ref.status });
       const sha = ref.body?.object?.sha;
@@ -1376,7 +1388,8 @@ ${section}`;
     if (facts.author_query) {
       for (const c of facts.author_query) if (mine(c) && !c.is_bot) subjectBySha.set(c.sha, c);
     }
-    const A = subjectBySha.size;
+    const moreThanPage = (facts.author_total ?? 0) > subjectBySha.size;
+    const A = moreThanPage ? Math.min(facts.author_total, facts.commits_total ?? facts.author_total) : subjectBySha.size;
     const commitsFailed = facts.gaps.some((g) => g.endpoint.startsWith("/commits?per_page=100"));
     const byAccount = /* @__PURE__ */ new Map();
     for (const c of seen) {
@@ -1567,7 +1580,7 @@ ${section}`;
       counts: {
         total,
         seen: seen.length,
-        human: humans.length,
+        human: moreThanPage ? total ?? humans.length : humans.length,
         bot: bots.length,
         subject: A,
         other_accounts: humans.filter((c) => c.account_id !== null && !mine(c)).length,
@@ -1662,9 +1675,17 @@ ${section}`;
       else if (full) total = null;
     }
     let authorQuery = null;
+    let authorTotal = null;
     if (commitsOk && (isFork || full && (total === null || total > commits.length))) {
       const q = await call(`/commits?author=${encodeURIComponent(subjectLogin)}&per_page=100`);
       if (q.status === 200 && Array.isArray(q.body)) authorQuery = q.body.map(normCommit);
+      if (authorQuery && authorQuery.length >= 100) {
+        const one = await call(`/commits?author=${encodeURIComponent(subjectLogin)}&per_page=1`);
+        authorTotal = one.status === 200 ? lastPageFromLink(one.headers["link"]) : null;
+        if (authorTotal === null && total !== null && total > authorQuery.length && !gaps.some((g) => g.endpoint.startsWith("/commits?author="))) {
+          gaps.push({ endpoint: `/commits?author=${encodeURIComponent(subjectLogin)}&per_page=1`, status: one.status, reason: "only the first 100 commits by the account were read and their total is unknown" });
+        }
+      }
     }
     let contributors = null;
     if (isFork) {
@@ -1746,6 +1767,7 @@ ${section}`;
       commits_total: total,
       commits_truncated: full && (total === null || total > commits.length),
       author_query: authorQuery,
+      author_total: authorTotal,
       contributors,
       root: rootEntries.map((e) => ({ name: String(e.name), type: String(e.type), path: String(e.path) })),
       prose: prose.slice(0, 40),
@@ -1846,7 +1868,7 @@ ${section}`;
         continue;
       }
       if (attempted >= limit) {
-        const why = `not analysed: this scan reads ${limit} repositories at most${gh.hasToken ? "" : " without a GITHUB_TOKEN (60 requests an hour, about 9 per repository)"}; the most recently pushed come first`;
+        const why = `not analysed: this scan reads ${limit} repositories at most${gh.hasToken ? "" : " without a GITHUB_TOKEN (60 requests an hour, about 9 per repository)"}; its own repositories come before forks, the most recently pushed first`;
         notAnalysed.push({ repo: n.full, reason: why, reset_at: gh.rate.reset_at });
         reports.push({ repo: n.full, status: "not_analysed", reason: why, reset_at: gh.rate.reset_at, claims: [] });
         continue;
@@ -1891,6 +1913,9 @@ ${section}`;
     }
     for (const r of reports) if (r.status === "partial") partialReasons2.push(`${r.repo}: some lookups failed (${r.facts.gaps.map((g) => g.endpoint).join(", ")})`);
     if (listPartial) partialReasons2.push(listPartial);
+    if (gh.exhausted && !partialReasons2.some((p) => /the rate limit resets at/.test(p))) {
+      partialReasons2.push(`the API rate limit was reached, so some records were not looked up${gh.exhausted.reset_at ? `; the rate limit resets at ${gh.exhausted.reset_at}` : ""}`);
+    }
     const partial = partialReasons2.length > 0;
     const done = reports.filter((r) => r.authorship);
     let d1;
@@ -1934,12 +1959,13 @@ ${section}`;
 
   // src/proofledger/run.ts
   async function baseForPlan(gh, st) {
-    const mine = st.open_prs.filter(isOwnPr)[0];
+    const mine = st.open_prs.filter((p) => isOwnPr(p, st.repo.split("/")[0]))[0];
     if (!mine) return st;
     const r = await gh.get(`/repos/${st.repo}/contents/claims.json?ref=${encodeURIComponent(mine.head_ref)}`);
     const j = r.status === 200 ? fileJson(r) : null;
     return j && typeof j === "object" ? { ...st, claims_json: { json: j, sha: String(r.body?.sha ?? "") } } : st;
   }
+  var CHANGED = "the records changed since the plan was shown, so nothing was written; look at the new plan and confirm that one";
   var noWrites = () => ({ planned: [], outcome: null, comment: null, skipped_reason: null, ledger: [] });
   async function runAction(input, deps) {
     const { gh, now } = deps;
@@ -2053,7 +2079,7 @@ ${section}`;
         if (withdrawals.some((w) => w.new_strength === null)) flags.push("existing_claim_unbacked");
         else if (withdrawals.length > 0) flags.push("existing_claim_downgraded");
         const hashNow = claimSetHash(owner, claims, withdrawals);
-        for (const p of portfolio.open_prs.filter(isOwnPr)) {
+        for (const p of portfolio.open_prs.filter((p2) => isOwnPr(p2, owner))) {
           if (keyOf(p.body) === `${owner}:${hashNow}`) continue;
           for (const m of p.body.matchAll(/Claim (\S+): strength (\w+); authorship share ([\d.]+)/g)) {
             if (!analysed.has(m[1].split("@")[1] ?? "")) continue;
@@ -2158,7 +2184,8 @@ ${section}`;
         ].filter((x) => x !== "").join("\n");
         writes.planned.push({ method: "POST", what: `comment on ${portfolio.repo}#${target.pr} correcting the credited share` });
         writes.comment = { pr: target.pr, url: target.url, posted: false };
-        if (input.apply) {
+        if (input.apply && input.shown_plan !== void 0) writes.skipped_reason = CHANGED;
+        else if (input.apply) {
           const marker = `Correction id: ${claimSetHash(owner, claims, [])}`;
           const existing = await gh.get(`/repos/${portfolio.repo}/issues/${target.pr}/comments`);
           const already = existing.status === 200 && Array.isArray(existing.body) && existing.body.some((c) => String(c.body ?? "").includes(marker));
@@ -2199,6 +2226,7 @@ ${section}`;
         );
         if (plan.mode === "no_change") writes.skipped_reason = plan.already_merged ? "the same claim set is already merged" : "the same claim set is already in an open pull request";
         else if (!input.apply) writes.skipped_reason = "dry run: nothing was written";
+        else if (input.shown_plan !== void 0 && input.shown_plan !== plan.fingerprint) writes.skipped_reason = CHANGED;
         else {
           try {
             const outcome = await applyPlan(gh, plan, portfolio);
@@ -2641,23 +2669,26 @@ ${section}`;
       }
       return box;
     }
-    async function prRun(apply) {
+    async function prRun(shown) {
+      const apply = shown !== void 0;
       const st = ownerStatus();
       const s = lastRun?.scan;
       if (!st.enabled || !s || !s.subject || owner.state !== "ok" || !token) return;
       const out = $("pr-out");
-      const bullets = readBullets();
+      const bullets = shown?.bullets ?? readBullets();
+      const target = shown?.target ?? lastTarget;
       clear(out);
       out.append(el("p", apply ? "Opening the draft pull request..." : "Planning the draft pull request (nothing is sent)..."));
       const gh = new GitHubClient({ transport, token });
       try {
-        const r = await runAction({ action: "pr", target: lastTarget, signed_in_owner: owner.login, cv_bullets: bullets, apply }, { gh, now: deps.now(), backend: new PageBackend() });
+        const r = await runAction({ action: "pr", target, signed_in_owner: owner.login, cv_bullets: bullets, apply, ...shown ? { shown_plan: shown.fingerprint } : {} }, { gh, now: deps.now(), backend: new PageBackend() });
         clear(out);
         out.append(prResultView(r, apply));
-        if (!apply && !r.refused && r.writes.planned.length > 0 && r.writes.planned.some((w) => w.method !== "-") && r.gate.gate !== "ask_owner") {
+        if (!apply && r.plan && !r.refused && r.writes.planned.length > 0 && r.writes.planned.some((w) => w.method !== "-") && r.gate.gate !== "ask_owner") {
           const go2 = el("button", "Yes, open this draft pull request", "primary");
           go2.type = "button";
-          go2.addEventListener("click", () => void prRun(true));
+          const confirmed = { target, bullets, fingerprint: r.plan.fingerprint };
+          go2.addEventListener("click", () => void prRun(confirmed));
           out.append(go2, el("span", " Opens a draft pull request on your own portfolio repo. Nothing changes until you merge it.", "hint"));
         }
       } catch (err) {
@@ -2781,6 +2812,7 @@ ${section}`;
         const before = transport.sent();
         const r = await runAction({ action: action === "audit" ? "audit" : "scan", target, signed_in_owner: null, cv_bullets: action === "audit" || bullets.length > 0 ? bullets : [], apply: false }, { gh, now: deps.now(), backend: new PageBackend() });
         lastTarget = target;
+        clear($("pr-out"));
         render(r, transport.sent() - before);
         status.textContent = "";
       } catch (err) {
@@ -2814,7 +2846,7 @@ ${section}`;
     $("open-full-cv").addEventListener("click", () => showTab("cv"));
     $("check-token").addEventListener("click", () => void checkToken());
     $("forget-token").addEventListener("click", forgetToken);
-    $("pr-preview").addEventListener("click", () => void prRun(false));
+    $("pr-preview").addEventListener("click", () => void prRun());
     refreshOwner();
     return { run: go, owner: () => owner };
   }

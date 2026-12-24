@@ -82,6 +82,8 @@ export interface RepoFacts {
   commits_truncated: boolean;
   /** commits by the subject found with the author= query (fork or truncated history), verified by account id */
   author_query: CommitInfo[] | null;
+  /** how many commits the subject has when the author= query filled its page of 100 (Link header of a per_page=1 query); null = not needed or not known */
+  author_total?: number | null;
   contributors: { login: string; contributions: number }[] | null;
   root: { name: string; type: string; path: string }[];
   /** prose files (Markdown, text) in the root and one directory level; only looked for when GitHub reports no code language at all */

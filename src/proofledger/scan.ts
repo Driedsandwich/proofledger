@@ -98,8 +98,8 @@ export async function scanTarget(gh: GitHubClient, targetRaw: string, now: strin
     if (list.body.length >= 100) listPartial = `only the first 100 repositories of ${parsed.owner} were listed`;
   }
 
-  // Without a token GitHub allows 60 requests an hour and one repository costs about 9, so a scan reads the 6 most
-  // recently pushed repositories and says so; with a token the limit is 30. The rate-limit answer itself is the stop.
+  // Without a token GitHub allows 60 requests an hour and one repository costs about 9, so a scan reads 6
+  // repositories (own ones before forks, the most recently pushed first) and says so; with a token the limit is 30. The rate-limit answer itself is the stop.
   const limit = opts.maxRepos ?? (gh.hasToken ? 30 : 6);
   let attempted = 0;
   for (const n of names) {
@@ -109,7 +109,7 @@ export async function scanTarget(gh: GitHubClient, targetRaw: string, now: strin
       continue;
     }
     if (attempted >= limit) {
-      const why = `not analysed: this scan reads ${limit} repositories at most${gh.hasToken ? "" : " without a GITHUB_TOKEN (60 requests an hour, about 9 per repository)"}; the most recently pushed come first`;
+      const why = `not analysed: this scan reads ${limit} repositories at most${gh.hasToken ? "" : " without a GITHUB_TOKEN (60 requests an hour, about 9 per repository)"}; its own repositories come before forks, the most recently pushed first`;
       notAnalysed.push({ repo: n.full, reason: why, reset_at: gh.rate.reset_at });
       reports.push({ repo: n.full, status: "not_analysed", reason: why, reset_at: gh.rate.reset_at, claims: [] });
       continue;
@@ -157,6 +157,10 @@ export async function scanTarget(gh: GitHubClient, targetRaw: string, now: strin
   }
   for (const r of reports) if (r.status === "partial") partialReasons.push(`${r.repo}: some lookups failed (${r.facts!.gaps.map((g) => g.endpoint).join(", ")})`);
   if (listPartial) partialReasons.push(listPartial);
+  // the limit can also be reached inside the last repository or while an account name is checked: say so, with the reset time
+  if (gh.exhausted && !partialReasons.some((p) => /the rate limit resets at/.test(p))) {
+    partialReasons.push(`the API rate limit was reached, so some records were not looked up${gh.exhausted.reset_at ? `; the rate limit resets at ${gh.exhausted.reset_at}` : ""}`);
+  }
   const partial = partialReasons.length > 0;
 
   // user-level D1

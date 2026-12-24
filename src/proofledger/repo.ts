@@ -88,9 +88,18 @@ export async function fetchRepoFacts(
     else if (full) total = null; // history is longer than the page we saw and the total is unknown
   }
   let authorQuery: CommitInfo[] | null = null;
+  let authorTotal: number | null = null;
   if (commitsOk && (isFork || (full && (total === null || total > commits.length)))) {
     const q = await call(`/commits?author=${encodeURIComponent(subjectLogin)}&per_page=100`);
     if (q.status === 200 && Array.isArray(q.body)) authorQuery = q.body.map(normCommit);
+    if (authorQuery && authorQuery.length >= 100) {
+      // the page is full, so 100 is only a lower bound: learn the real number the same way as the total
+      const one = await call(`/commits?author=${encodeURIComponent(subjectLogin)}&per_page=1`);
+      authorTotal = one.status === 200 ? lastPageFromLink(one.headers["link"]) : null;
+      if (authorTotal === null && total !== null && total > authorQuery.length && !gaps.some((g) => g.endpoint.startsWith("/commits?author="))) {
+        gaps.push({ endpoint: `/commits?author=${encodeURIComponent(subjectLogin)}&per_page=1`, status: one.status, reason: "only the first 100 commits by the account were read and their total is unknown" });
+      }
+    }
   }
   let contributors: RepoFacts["contributors"] = null;
   if (isFork) {
@@ -183,6 +192,7 @@ export async function fetchRepoFacts(
     commits_total: total,
     commits_truncated: full && (total === null || total > commits.length),
     author_query: authorQuery,
+    author_total: authorTotal,
     contributors,
     root: rootEntries.map((e) => ({ name: String(e.name), type: String(e.type), path: String(e.path) })),
     prose: prose.slice(0, 40),

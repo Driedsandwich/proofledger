@@ -19,6 +19,8 @@ export interface RunInput {
   cv_bullets: string[];
   apply: boolean; // false = dry run: nothing is written
   portfolio_repo?: string; // default "<owner>/portfolio"
+  /** fingerprint of the plan the person was shown and confirmed; with it, anything else is not written */
+  shown_plan?: string;
 }
 
 export interface Ask {
@@ -68,12 +70,14 @@ export interface RunDeps {
 
 /** When one of our pull requests is already open, the new claim set is merged into ITS claims.json, not into main's: one open pull request, nothing of an earlier target dropped. */
 async function baseForPlan(gh: GitHubClient, st: PortfolioState): Promise<PortfolioState> {
-  const mine = st.open_prs.filter(isOwnPr)[0];
+  const mine = st.open_prs.filter((p) => isOwnPr(p, st.repo.split("/")[0]!))[0];
   if (!mine) return st;
   const r = await gh.get(`/repos/${st.repo}/contents/claims.json?ref=${encodeURIComponent(mine.head_ref)}`);
   const j = r.status === 200 ? fileJson(r) : null;
   return j && typeof j === "object" ? { ...st, claims_json: { json: j, sha: String(r.body?.sha ?? "") } } : st;
 }
+
+const CHANGED = "the records changed since the plan was shown, so nothing was written; look at the new plan and confirm that one";
 
 const noWrites = (): WriteReport => ({ planned: [], outcome: null, comment: null, skipped_reason: null, ledger: [] });
 
@@ -199,7 +203,7 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
       else if (withdrawals.length > 0) flags.push("existing_claim_downgraded");
       // an earlier open pull request of ours that credits something this run does not
       const hashNow = claimSetHash(owner, claims, withdrawals);
-      for (const p of portfolio.open_prs.filter(isOwnPr)) {
+      for (const p of portfolio.open_prs.filter((p) => isOwnPr(p, owner))) {
         if (keyOf(p.body) === `${owner}:${hashNow}`) continue;
         for (const m of p.body.matchAll(/Claim (\S+): strength (\w+); authorship share ([\d.]+)/g)) {
           if (!analysed.has(m[1]!.split("@")[1] ?? "")) continue; // a claim about a repository this run did not look at is not contradicted
@@ -314,7 +318,8 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
       ].filter((x) => x !== "").join("\n");
       writes.planned.push({ method: "POST", what: `comment on ${portfolio.repo}#${target.pr} correcting the credited share` });
       writes.comment = { pr: target.pr, url: target.url, posted: false };
-      if (input.apply) {
+      if (input.apply && input.shown_plan !== undefined) writes.skipped_reason = CHANGED;
+      else if (input.apply) {
         const marker = `Correction id: ${claimSetHash(owner!, claims, [])}`;
         const existing = await gh.get(`/repos/${portfolio.repo}/issues/${target.pr}/comments`);
         const already = existing.status === 200 && Array.isArray(existing.body) && existing.body.some((c: any) => String(c.body ?? "").includes(marker));
@@ -359,6 +364,7 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
       );
       if (plan.mode === "no_change") writes.skipped_reason = plan.already_merged ? "the same claim set is already merged" : "the same claim set is already in an open pull request";
       else if (!input.apply) writes.skipped_reason = "dry run: nothing was written";
+      else if (input.shown_plan !== undefined && input.shown_plan !== plan.fingerprint) writes.skipped_reason = CHANGED;
       else {
         try {
           const outcome = await applyPlan(gh, plan, portfolio);
