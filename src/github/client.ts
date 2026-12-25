@@ -5,6 +5,8 @@
 //    "exhausted" and later requests are not sent at all (they come back as skipped), so the quota is not hammered.
 //  - Writes (anything but GET) need a token; without one they throw NoTokenError before anything is sent.
 
+import { withDeadline } from "../core/util";
+
 export interface ApiResponse {
   status: number; // 0 = not sent or network failure
   headers: Record<string, string>; // lower-case names
@@ -43,7 +45,10 @@ export class NoTokenError extends Error {
   }
 }
 
-export function fetchTransport(apiBase = "https://api.github.com", fetchImpl: typeof fetch = fetch): Transport {
+/** GitHub ends a request it has worked on for 10 seconds; the rest is room for a large answer on a slow line. */
+const REQUEST_LIMIT_MS = 30_000;
+
+export function fetchTransport(apiBase = "https://api.github.com", fetchImpl: typeof fetch = fetch, timeoutMs = REQUEST_LIMIT_MS): Transport {
   return async (req) => {
     const headers: Record<string, string> = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
     if (req.token) headers.Authorization = `Bearer ${req.token}`;
@@ -53,11 +58,17 @@ export function fetchTransport(apiBase = "https://api.github.com", fetchImpl: ty
       init.body = JSON.stringify(req.body);
     }
     try {
-      const res = await fetchImpl(apiBase + req.path, init);
+      const { res, text } = await withDeadline(
+        async (signal) => {
+          const res = await fetchImpl(apiBase + req.path, { ...init, signal });
+          return { res, text: await res.text() };
+        },
+        timeoutMs,
+        `GitHub ${req.method}`,
+      );
       const out: Record<string, string> = {};
       res.headers.forEach((v, k) => (out[k.toLowerCase()] = v));
       let body: unknown = null;
-      const text = await res.text();
       if (text) {
         try {
           body = JSON.parse(text);

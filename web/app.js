@@ -1,138 +1,5 @@
 "use strict";
 (() => {
-  // src/github/client.ts
-  var NoTokenError = class extends Error {
-    constructor(what) {
-      super(`${what} needs a GitHub token (GITHUB_TOKEN); none was given, so nothing was sent.`);
-      this.name = "NoTokenError";
-    }
-  };
-  function fetchTransport(apiBase = "https://api.github.com", fetchImpl = fetch) {
-    return async (req) => {
-      const headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
-      if (req.token) headers.Authorization = `Bearer ${req.token}`;
-      const init = { method: req.method, headers };
-      if (req.body !== void 0) {
-        headers["Content-Type"] = "application/json";
-        init.body = JSON.stringify(req.body);
-      }
-      try {
-        const res = await fetchImpl(apiBase + req.path, init);
-        const out = {};
-        res.headers.forEach((v, k) => out[k.toLowerCase()] = v);
-        let body = null;
-        const text = await res.text();
-        if (text) {
-          try {
-            body = JSON.parse(text);
-          } catch {
-            body = { message: text.slice(0, 200) };
-          }
-        }
-        return { status: res.status, headers: out, body };
-      } catch (err) {
-        return { status: 0, headers: {}, body: null, error: err instanceof Error ? err.message : String(err) };
-      }
-    };
-  }
-  function epochToIso(v) {
-    if (!v || !/^\d+$/.test(v)) return null;
-    return new Date(Number(v) * 1e3).toISOString();
-  }
-  var GitHubClient = class {
-    constructor(opts) {
-      this.opts = opts;
-    }
-    opts;
-    calls = [];
-    rate = { limit: null, remaining: null, reset_at: null };
-    exhaustedAt = null;
-    get hasToken() {
-      return !!this.opts.token;
-    }
-    get exhausted() {
-      return this.exhaustedAt;
-    }
-    note(res) {
-      const h = res.headers;
-      if (h["x-ratelimit-limit"] !== void 0) this.rate.limit = Number(h["x-ratelimit-limit"]);
-      if (h["x-ratelimit-remaining"] !== void 0) this.rate.remaining = Number(h["x-ratelimit-remaining"]);
-      const reset = epochToIso(h["x-ratelimit-reset"]);
-      if (reset) this.rate.reset_at = reset;
-    }
-    isRateLimit(res) {
-      if (res.status !== 403 && res.status !== 429) return false;
-      const msg = typeof res.body?.message === "string" ? res.body.message : "";
-      return res.headers["x-ratelimit-remaining"] === "0" || /rate limit/i.test(msg) || res.status === 429;
-    }
-    async get(path) {
-      if (this.exhaustedAt) {
-        this.calls.push({ method: "GET", path, status: 0, skipped: true });
-        return { status: 0, headers: {}, body: null, skipped: true, rateLimited: true, error: "not sent: the rate limit was already reached" };
-      }
-      const res = await this.opts.transport({ method: "GET", path, token: this.opts.token });
-      this.note(res);
-      const limited = this.isRateLimit(res);
-      this.calls.push({ method: "GET", path, status: res.status, ...limited ? { rate_limited: true } : {} });
-      if (limited) {
-        this.exhaustedAt = { path, reset_at: this.rate.reset_at };
-        return { ...res, rateLimited: true };
-      }
-      return res;
-    }
-    /** A write. Needs a token. Never retried. */
-    async send(method, path, body) {
-      if (!this.opts.token) throw new NoTokenError(`${method} ${path}`);
-      const res = await this.opts.transport({ method, path, body, token: this.opts.token });
-      this.note(res);
-      this.calls.push({ method, path, status: res.status });
-      return res;
-    }
-    /** Writes made so far (everything that is not a GET). */
-    writes() {
-      return this.calls.filter((c) => c.method !== "GET");
-    }
-  };
-  function decodeBase64Utf8(b64) {
-    const bin = atob(b64.replace(/\s+/g, ""));
-    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    return new TextDecoder().decode(bytes);
-  }
-  function encodeBase64Utf8(text) {
-    const bytes = new TextEncoder().encode(text);
-    let bin = "";
-    for (const b of bytes) bin += String.fromCharCode(b);
-    return btoa(bin);
-  }
-  function fileText(res) {
-    const b = res.body;
-    if (res.status !== 200 || !b || Array.isArray(b)) return null;
-    if (typeof b.text === "string") return b.text;
-    if (typeof b.content === "string" && (b.encoding === "base64" || b.encoding === void 0)) {
-      try {
-        return decodeBase64Utf8(b.content);
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  }
-  function fileJson(res) {
-    if (res.status === 200 && res.body && !Array.isArray(res.body) && res.body.json !== void 0) return res.body.json;
-    const t = fileText(res);
-    if (t === null) return null;
-    try {
-      return JSON.parse(t);
-    } catch {
-      return null;
-    }
-  }
-  function lastPageFromLink(link) {
-    if (!link) return null;
-    const m = /<[^>]*[?&]page=(\d+)[^>]*>;\s*rel="last"/.exec(link);
-    return m ? Number(m[1]) : null;
-  }
-
   // src/core/util.ts
   function stableStringify(value) {
     if (value === void 0) return "null";
@@ -270,12 +137,161 @@
       if (timer) clearTimeout(timer);
     });
   }
+  async function withDeadline(run, ms, label) {
+    const ctrl = new AbortController();
+    try {
+      return await withTimeout(run(ctrl.signal), ms, label);
+    } catch (err) {
+      if (err instanceof TimeoutError) ctrl.abort();
+      throw err;
+    }
+  }
   var TimeoutError = class extends Error {
     constructor(message) {
       super(message);
       this.name = "TimeoutError";
     }
   };
+
+  // src/github/client.ts
+  var NoTokenError = class extends Error {
+    constructor(what) {
+      super(`${what} needs a GitHub token (GITHUB_TOKEN); none was given, so nothing was sent.`);
+      this.name = "NoTokenError";
+    }
+  };
+  var REQUEST_LIMIT_MS = 3e4;
+  function fetchTransport(apiBase = "https://api.github.com", fetchImpl = fetch, timeoutMs = REQUEST_LIMIT_MS) {
+    return async (req) => {
+      const headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
+      if (req.token) headers.Authorization = `Bearer ${req.token}`;
+      const init = { method: req.method, headers };
+      if (req.body !== void 0) {
+        headers["Content-Type"] = "application/json";
+        init.body = JSON.stringify(req.body);
+      }
+      try {
+        const { res, text } = await withDeadline(
+          async (signal) => {
+            const res2 = await fetchImpl(apiBase + req.path, { ...init, signal });
+            return { res: res2, text: await res2.text() };
+          },
+          timeoutMs,
+          `GitHub ${req.method}`
+        );
+        const out = {};
+        res.headers.forEach((v, k) => out[k.toLowerCase()] = v);
+        let body = null;
+        if (text) {
+          try {
+            body = JSON.parse(text);
+          } catch {
+            body = { message: text.slice(0, 200) };
+          }
+        }
+        return { status: res.status, headers: out, body };
+      } catch (err) {
+        return { status: 0, headers: {}, body: null, error: err instanceof Error ? err.message : String(err) };
+      }
+    };
+  }
+  function epochToIso(v) {
+    if (!v || !/^\d+$/.test(v)) return null;
+    return new Date(Number(v) * 1e3).toISOString();
+  }
+  var GitHubClient = class {
+    constructor(opts) {
+      this.opts = opts;
+    }
+    opts;
+    calls = [];
+    rate = { limit: null, remaining: null, reset_at: null };
+    exhaustedAt = null;
+    get hasToken() {
+      return !!this.opts.token;
+    }
+    get exhausted() {
+      return this.exhaustedAt;
+    }
+    note(res) {
+      const h = res.headers;
+      if (h["x-ratelimit-limit"] !== void 0) this.rate.limit = Number(h["x-ratelimit-limit"]);
+      if (h["x-ratelimit-remaining"] !== void 0) this.rate.remaining = Number(h["x-ratelimit-remaining"]);
+      const reset = epochToIso(h["x-ratelimit-reset"]);
+      if (reset) this.rate.reset_at = reset;
+    }
+    isRateLimit(res) {
+      if (res.status !== 403 && res.status !== 429) return false;
+      const msg = typeof res.body?.message === "string" ? res.body.message : "";
+      return res.headers["x-ratelimit-remaining"] === "0" || /rate limit/i.test(msg) || res.status === 429;
+    }
+    async get(path) {
+      if (this.exhaustedAt) {
+        this.calls.push({ method: "GET", path, status: 0, skipped: true });
+        return { status: 0, headers: {}, body: null, skipped: true, rateLimited: true, error: "not sent: the rate limit was already reached" };
+      }
+      const res = await this.opts.transport({ method: "GET", path, token: this.opts.token });
+      this.note(res);
+      const limited = this.isRateLimit(res);
+      this.calls.push({ method: "GET", path, status: res.status, ...limited ? { rate_limited: true } : {} });
+      if (limited) {
+        this.exhaustedAt = { path, reset_at: this.rate.reset_at };
+        return { ...res, rateLimited: true };
+      }
+      return res;
+    }
+    /** A write. Needs a token. Never retried. */
+    async send(method, path, body) {
+      if (!this.opts.token) throw new NoTokenError(`${method} ${path}`);
+      const res = await this.opts.transport({ method, path, body, token: this.opts.token });
+      this.note(res);
+      this.calls.push({ method, path, status: res.status });
+      return res;
+    }
+    /** Writes made so far (everything that is not a GET). */
+    writes() {
+      return this.calls.filter((c) => c.method !== "GET");
+    }
+  };
+  function decodeBase64Utf8(b64) {
+    const bin = atob(b64.replace(/\s+/g, ""));
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+  function encodeBase64Utf8(text) {
+    const bytes = new TextEncoder().encode(text);
+    let bin = "";
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin);
+  }
+  function fileText(res) {
+    const b = res.body;
+    if (res.status !== 200 || !b || Array.isArray(b)) return null;
+    if (typeof b.text === "string") return b.text;
+    if (typeof b.content === "string" && (b.encoding === "base64" || b.encoding === void 0)) {
+      try {
+        return decodeBase64Utf8(b.content);
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+  function fileJson(res) {
+    if (res.status === 200 && res.body && !Array.isArray(res.body) && res.body.json !== void 0) return res.body.json;
+    const t = fileText(res);
+    if (t === null) return null;
+    try {
+      return JSON.parse(t);
+    } catch {
+      return null;
+    }
+  }
+  function lastPageFromLink(link) {
+    if (!link) return null;
+    const m = /<[^>]*[?&]page=(\d+)[^>]*>;\s*rel="last"/.exec(link);
+    return m ? Number(m[1]) : null;
+  }
 
   // src/core/decisions.ts
   function decisionId(type, sourceId, scope, output) {
