@@ -1,8 +1,10 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 // What may be written to the portfolio, and what is said when the API limit is reached. All accounts are invented.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MemoryBackend } from "../src/core/backend";
-import { GitHubClient, type Transport } from "../src/github/client";
+import { GitHubBackend, MemoryBackend } from "../src/core/backend";
+import { GitHubClient, fetchTransport, type Transport } from "../src/github/client";
 import { FixtureGitHub, type FixtureFile } from "../src/github/fixture";
 import { runAction } from "../src/proofledger/run";
 import { portfolioFile, repoFile, type FakeRepo } from "./fake_repo";
@@ -78,4 +80,45 @@ test("a limit hit while checking a look-alike name is PARTIAL too", async () => 
   const x = await scan(async (q) => (q.path === "/users/asha-dev1" ? ((hit = true), { status: 403, headers: { ...H, "x-ratelimit-remaining": "0" }, body: { message: "API rate limit exceeded" } }) : fx.transport(q)), "asha-dev/r0");
   assert.ok(hit, "the limit was reached");
   assert.ok(x.partial, "labelled complete");
+});
+
+// ---- time limits: a server that sends the headers and then stops must not hold the caller ----
+/** A loopback server that answers 200, sends the first bytes of a body and then nothing more. */
+async function stalledServer(): Promise<{ url: string; closed: () => Promise<boolean>; stop: () => void }> {
+  let gone!: () => void;
+  const hungUp = new Promise<void>((r) => (gone = r));
+  const server = createServer((req, res) => {
+    res.on("close", () => gone());
+    res.writeHead(200, { "content-type": "application/json" });
+    res.write('{"');
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    closed: () => Promise.race([hungUp.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), 1000))]),
+    stop: () => { server.closeAllConnections(); server.close(); },
+  };
+}
+
+test("the ledger read gives up, and hangs up, when the answer stops halfway", { timeout: 4000 }, async () => {
+  const s = await stalledServer();
+  try {
+    const gh = new GitHubBackend({ repo: "o/r", path: "ledger.jsonl", token: "test-not-a-secret", apiBase: s.url, timeoutMs: 200 });
+    await assert.rejects(gh.readLog(), /timed out after 200 ms/);
+    assert.equal(await s.closed(), true, "the connection was left open");
+  } finally {
+    s.stop();
+  }
+});
+
+test("a request to GitHub that stops halfway is reported as a time-out, not waited for", { timeout: 4000 }, async () => {
+  const s = await stalledServer();
+  try {
+    const res = await fetchTransport(s.url, fetch, 200)({ method: "GET", path: "/repos/o/r" });
+    assert.equal(res.status, 0);
+    assert.match(res.error ?? "", /timed out after 200 ms/);
+    assert.equal(await s.closed(), true, "the connection was left open");
+  } finally {
+    s.stop();
+  }
 });
