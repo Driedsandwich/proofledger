@@ -29,3 +29,7 @@ The MCP server for agents, an `undo` command and the optional LLM worker. See `d
 
 - `docs/SPEC.md` the spec (fixed before the build) · `docs/DECISION_MAP.md` D1-D5, rule vs matcher vs model, confidence · `docs/ACCOUNTABILITY.md` state, provenance, authority, hand-over, undo · `docs/TEST_RESULTS.md` · `docs/BUILD_TRAIL.md` decisions, dead ends, rules shaped by a test.
 - `src/core/` is the shared core copied from the sibling project LendLedger (ledger, decision log, policy table, hand-off queue); `src/proofledger/` and `src/github/` are specific to this project.
+
+## License
+
+[MIT License](LICENSE).
