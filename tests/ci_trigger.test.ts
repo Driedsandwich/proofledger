@@ -134,6 +134,13 @@ test("a claim of both needs both, and plain 'on pull requests' is a pull request
   await refuses(wf("on: push"), "Set up GitHub Actions on pull requests", /pull_request/);
 });
 
+test("'on pushes' is read like 'on push', and a merge request is not a push", async () => {
+  await backs(wf("on: [push, pull_request]"), "Set up GitHub Actions on pushes and pull requests");
+  await refuses(wf("on: push"), "Set up GitHub Actions on pushes and pull requests");
+  const v = await audit(wf("on: push"), "Set up GitHub Actions on every merge request");
+  assert.ok(!v.matched.some((m) => m.kind === "ci_trigger"), JSON.stringify(v.matched));
+});
+
 test("'every commit' is not shown by a push trigger; 'every merge' is, when push has no filter", async () => {
   await refuses(wf("on: push"), "Set up GitHub Actions on every commit", /once per push/);
   await backs(wf("on: push"), "Set up GitHub Actions on every merge");

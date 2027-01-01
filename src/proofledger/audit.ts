@@ -54,9 +54,9 @@ function wordInBag(w: string, bag: Set<string>): boolean {
 
 // "on every push", "on push and pull requests". A bare "on pull requests" counts only right after a word about running
 // something: "comments on pull requests" is not a claim about a trigger.
-const EVENT = "(?:push(?:es)?|commit|pull requests?|prs?|merge)\\b";
+const EVENT = "(?:push(?:es)?|commit|pull requests?|prs?|merge(?!\\s+requests?))\\b";
 const CI_TRIGGER = new RegExp(
-  `(?:\\bon\\s+(?:(?:every|each)\\s+${EVENT}|push\\b)|(?<=\\b(?:runs?|running|ran|CI|Actions|tests?|builds?|checks?)\\s+)on\\s+(?:pull requests?|prs?)\\b)` +
+  `(?:\\bon\\s+(?:(?:every|each)\\s+${EVENT}|push(?:es)?\\b)|(?<=\\b(?:runs?|running|ran|CI|Actions|tests?|builds?|checks?)\\s+)on\\s+(?:pull requests?|prs?)\\b)` +
     `(?:(?:\\s*[,&/]\\s*(?:(?:and|or)\\s+)?|\\s+(?:and|or)\\s+)(?:on\\s+)?(?:(?:every|each)\\s+)?${EVENT})*`,
   "gi",
 );
