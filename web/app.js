@@ -629,6 +629,113 @@
     for (const t of bag) if (t.startsWith(st)) return true;
     return false;
   }
+  var EVENT = "(?:push(?:es)?|commit|pull requests?|prs?|merge(?!\\s+requests?))\\b";
+  var CI_TRIGGER = new RegExp(
+    `(?:\\bon\\s+(?:(?:every|each)\\s+${EVENT}|push(?:es)?\\b)|(?<=\\b(?:runs?|running|ran|CI|Actions|tests?|builds?|checks?)\\s+)on\\s+(?:pull requests?|prs?)\\b)(?:(?:\\s*[,&/]\\s*(?:(?:and|or)\\s+)?|\\s+(?:and|or)\\s+)(?:on\\s+)?(?:(?:every|each)\\s+)?${EVENT})*`,
+    "gi"
+  );
+  var unquote = (s) => s.trim().replace(/^(["'])(.*)\1$/, "$2");
+  var indentOf = (line) => line.length - line.trimStart().length;
+  var yamlLines = (yaml) => yaml.split(/\r?\n/).map((l) => l.replace(/(^|\s)#.*$/, "").trimEnd()).filter(Boolean);
+  function readTriggers(yaml) {
+    const lines = yamlLines(yaml);
+    const start = lines.findIndex((l) => /^(?:on|"on"|'on')\s*:(?:\s|$)/.test(l));
+    if (start < 0) return null;
+    const events = /* @__PURE__ */ new Map();
+    const inline = lines[start].slice(lines[start].indexOf(":") + 1).trim();
+    if (inline) {
+      let names = [inline];
+      if (inline.startsWith("[")) {
+        const list = /^\[([^\[\]{}]*)\]/.exec([inline, ...lines.slice(start + 1)].join(" "));
+        if (!list) return null;
+        names = list[1].split(",").filter((x) => x.trim());
+      }
+      for (const n of names.map(unquote)) {
+        if (!/^[a-z_]+$/.test(n)) return null;
+        events.set(n, []);
+      }
+      return events;
+    }
+    const rest = lines.slice(start + 1);
+    const end = rest.findIndex((l) => /^[^\s-]/.test(l));
+    const block = end < 0 ? rest : rest.slice(0, end);
+    if (block.length === 0) return null;
+    const indent = indentOf(block[0]);
+    let filters = null;
+    let filterIndent = 0;
+    let types = null;
+    const closeTypes = () => {
+      if (types && !["opened", "synchronize", "reopened"].every((t) => types.includes(t))) filters.push("types");
+      types = null;
+    };
+    const listForm = block[0].trim().startsWith("-");
+    for (const line of block) {
+      const body = line.trim();
+      if (indentOf(line) === indent && (listForm || !body.startsWith("-"))) {
+        closeTypes();
+        const m = /^(?:-\s+(["']?[a-z_]+["']?)|(["']?[a-z_]+["']?)\s*:(.*))$/.exec(body);
+        if (!m) return null;
+        const value = (m[3] ?? "").trim();
+        filters = [];
+        filterIndent = 0;
+        events.set(unquote(m[1] ?? m[2]), filters);
+        if (value.startsWith("{")) filters.push(...[...value.matchAll(/([\w-]+)["']?\s*:/g)].map((x) => x[1]));
+        else if (value && !/^(?:~|null)$/i.test(value)) return null;
+        continue;
+      }
+      if (!filters || indentOf(line) < indent) return null;
+      filterIndent ||= indentOf(line);
+      const atKey = indentOf(line) === filterIndent;
+      const key = atKey ? /^["']?([\w-]+)["']?\s*:(.*)$/.exec(body) : null;
+      if (atKey && !key && !/^[-\]]/.test(body)) return null;
+      if (key) {
+        closeTypes();
+        if (key[1] === "types" && events.has("pull_request") && events.get("pull_request") === filters) types = key[2].split(/[\[\],\s"']+/).filter(Boolean);
+        else filters.push(key[1]);
+      } else if (types) types.push(unquote(body.replace(/^-\s*/, "")));
+    }
+    closeTypes();
+    return events;
+  }
+  function everyJobHasIf(yaml) {
+    const lines = yamlLines(yaml);
+    const start = lines.findIndex((l) => /^jobs\s*:$/.test(l));
+    if (start < 0) return false;
+    const jobs = [];
+    let indent = 0;
+    for (const line of lines.slice(start + 1)) {
+      const n = indentOf(line);
+      if (n === 0) break;
+      indent ||= n;
+      const job = jobs[jobs.length - 1];
+      if (n === indent) jobs.push({ keys: 0, guarded: false });
+      else if (job) {
+        job.keys ||= n;
+        if (n === job.keys && /^\s*if\s*:/.test(line)) job.guarded = true;
+      }
+    }
+    return jobs.length > 0 && jobs.every((j) => j.guarded);
+  }
+  function judgeTrigger(claim, wf, yaml) {
+    const no = (text) => ({ ok: false, text });
+    const every = /\b(?:every|each)\b/i.test(claim);
+    if (every && /\bcommit\b/i.test(claim)) return no(`a workflow trigger does not show a run on every commit: ${wf} can run at most once per push or pull request update`);
+    const wanted = [];
+    if (/\b(?:push(?:es)?|commit|merge)\b/i.test(claim)) wanted.push("push");
+    if (/\b(?:pull requests?|prs?)\b/i.test(claim)) wanted.push("pull_request");
+    const triggers = readTriggers(yaml);
+    if (!triggers) return no(`the trigger section (on:) of ${wf} could not be read`);
+    const notes = [];
+    for (const event of wanted) {
+      const filters = triggers.get(event);
+      if (!filters) return no(`${wf} is not triggered by ${event} (its triggers: ${[...triggers.keys()].join(", ")})`);
+      if (every && filters.length > 0) return no(`${wf} narrows ${event} by ${filters.join(", ")}, so it does not show a run on every one`);
+      if (filters.some((x) => x.startsWith("tags")) && !filters.some((x) => x.startsWith("branches"))) return no(`${wf} runs on ${event} only for tags (${filters.join(", ")})`);
+      notes.push(filters.length > 0 ? `${event} (narrowed by ${filters.join(", ")})` : event);
+    }
+    if (everyJobHasIf(yaml)) return no(`every job in ${wf} has an if: condition, which is not evaluated here`);
+    return { ok: true, text: `the workflow file is triggered on ${notes.join(" and ")}` };
+  }
   function parseBullet(raw) {
     const text = raw.replace(/^\s*(?:[-*•・]|\d+[.)])\s*/, "").trim();
     const parts = [];
@@ -650,7 +757,7 @@
     take(new RegExp(`~?\\b\\d[\\d,.]*\\s?(?:x|\xD7)(?![A-Za-z0-9])${CMP}|\\b\\d[\\d,.]*\\s?(?:times|fold)\\b${CMP}`, "gi"), "metric");
     take(/\b(?:\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|thousand|million|dozen)\s?(?:k|m|b|x|%)?\+?\s*(?:requests?|reqs?|users?|customers?|downloads?|stars?|ms|milliseconds|qps|rps|rows|records|messages|events|developers|installs?|visitors|engineers|people|members|contributors|employees|teammates|students|percent|%)(?:\s+(?:per|\/|a)\s+(?:second|sec|s|minute|min|day|hour))?/gi, "metric");
     take(/\b(?:reduc|improv|increas|cut|boost|sp[ei]d)\w*\s+[\w\s-]{0,30}?\bby\s+\d[\d,.]*\s?(?:%|x|percent)?/gi, "metric");
-    take(/\bon\s+(?:every|each)\s+(?:push|commit|pull request|pr|merge)\b|\bon\s+push\b/gi, "ci_trigger");
+    take(CI_TRIGGER, "ci_trigger");
     take(/\bruns?\s+(?:the\s+)?(?:whole\s+|full\s+|entire\s+)?(?:test suite|tests?)\b/gi, "ci_runs_tests");
     take(/\bcontinuous integration\b|\bCI\/CD\b|\bGitHub Actions\b|\bCI\b|\bworkflows?\b/gi, "ci");
     take(/\b(?:automated |unit |integration |end-to-end )?(?:tests?|test suite|testing)\b/gi, "tests");
@@ -673,6 +780,31 @@
     }
     flush();
     return { verb, text, parts };
+  }
+  var MEASURE_NAME = /(^| )(bench|benches|benchmarks?|benchmarking|(load|stress|perf|performance) ?(tests?|testing)|test (stress|perf|performance)|k6|locust|locustfile)( |$)/;
+  var MEASURE_DIR = /(^| )(perf|performance|profiling|stress)( |$)/;
+  var AUDIENCE = "(?:engineers|people|members|contributors|employees|teammates|students|developers|users?|customers?|visitors|installs?|downloads?|stars?)\\b";
+  var GROWTH = `\\b(?:grew|grow\\w*|increas\\w*|boost\\w*|rais\\w*|doubl\\w*|tripl\\w*)\\s+(?:the\\s+)?(?:number\\s+of\\s+)?(?:(?!(?:for|of|to|from|in|on|with|per|by)\\b)[\\w-]+\\s+){0,3}?${AUDIENCE}(?:\\s+(?:base|count|numbers))?(?:\\s+(?:by|to))?`;
+  var NUMBER_WORD = "(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|thousand|million|dozen)";
+  function countsAudience(figure, bullet) {
+    const escape = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const num = /\d[\d,.]*/.exec(figure)?.[0];
+    const own = new RegExp(`^(?:~?\\d[\\d,.]*\\s?(?:k|m|b|x|%)?\\+?|${NUMBER_WORD})\\s*${AUDIENCE}`, "i");
+    const followed = new RegExp(`${escape(figure)}\\s+(?:(?:of|more|new|active|daily|monthly|concurrent|paying|registered)\\s+)*${AUDIENCE}`, "i");
+    return own.test(figure) || followed.test(bullet) || num !== void 0 && new RegExp(`${GROWTH}\\s+~?${escape(num)}(?!\\d)`, "i").test(bullet);
+  }
+  function measurementPath(f) {
+    const paths = [...f.root.map((e) => ({ path: e.path, dir: e.type === "dir" })), ...[...f.tests.paths, ...f.ci.workflows].map((path) => ({ path, dir: false }))];
+    return paths.find(({ path, dir }) => {
+      const parts = path.split("/");
+      return parts.some((part, i) => {
+        const isDir = dir || i < parts.length - 1;
+        const stem2 = isDir ? part : part.replace(/\.[^.]+$/, "");
+        const name = !isDir && /^(test_load\.py|load_(test|spec)\.(go|rs|rb|py)|load\.(test|spec)\.[a-z]+|LoadTest\.java)$/.test(part) ? "load" : stem2;
+        const words = tokens(name).join(" ");
+        return MEASURE_NAME.test(words) || isDir && MEASURE_DIR.test(words);
+      });
+    })?.path;
   }
   function buildView(rep, subject) {
     const f = rep.facts;
@@ -768,9 +900,14 @@
           if (!wf || text === null) {
             unverifiable.push({ part: p.text, kind: p.kind, reason: wf ? `the workflow file ${wf} could not be read` : unread.workflows ? "the workflow list could not be read" : "no CI workflow was found" });
           } else {
-            const ok = p.kind === "ci_runs_tests" ? /\btest/i.test(text) : /\bpush\b/i.test(text.split(/\n(?=jobs:)/)[0] ?? text);
-            if (ok) matched.push({ part: p.text, kind: p.kind, evidence: [ev("workflow", wf, `${f.html_url}/blob/${f.default_branch}/${wf}`, wf)], note: p.kind === "ci_runs_tests" ? "the workflow file runs a test command" : "the workflow file is triggered on push" });
-            else unverifiable.push({ part: p.text, kind: p.kind, reason: `${wf} does not show ${p.kind === "ci_runs_tests" ? "a test command" : "a push trigger"}` });
+            let result;
+            if (p.kind === "ci_trigger") result = judgeTrigger(p.text, wf, text);
+            else result = /\btest/i.test(text) ? { ok: true, text: "the workflow file runs a test command" } : { ok: false, text: `${wf} does not show a test command` };
+            if (result.ok) matched.push({ part: p.text, kind: p.kind, evidence: [ev("workflow", wf, `${f.html_url}/blob/${f.default_branch}/${wf}`, wf)], note: result.text });
+            else {
+              const others = p.kind === "ci_trigger" ? f.ci.workflows.length - 1 : 0;
+              unverifiable.push({ part: p.text, kind: p.kind, reason: others > 0 ? `${result.text}; ${others} other workflow file(s) were not checked` : result.text });
+            }
           }
           break;
         }
@@ -784,10 +921,11 @@
         case "metric": {
           content++;
           const num = /\d[\d,.]*\s?(?:k|m|b|x|%)?/i.exec(p.text)?.[0]?.replace(/\s+/g, "").toLowerCase() ?? "";
-          const benchPath = [...view.pathHits.keys()].find((t) => /^(bench|benchmark|benchmarks|load|loadtest|perf|performance|stress|k6|locust|profil)/.test(t));
+          const benchPath = measurementPath(f);
+          const audience = countsAudience(p.text, bullet.text);
           const msg = num ? view.commitsBy.find((c) => [...c.tokens].some((t) => t === num.replace(/[,.]$/, ""))) : void 0;
-          if (benchPath) matched.push({ part: p.text, kind: "metric", evidence: [ev("tests", benchPath, view.pathHits.get(benchPath))], note: "a benchmark or load-test path exists; the number itself is not checked against it" });
-          else if (/\b(engineers|people|members|contributors|employees|teammates|students|developers|users|customers)\b/i.test(p.text)) unverifiable.push({ part: p.text, kind: p.kind, reason: `a headcount or audience size cannot be read from commit records (${f.full_name})` });
+          if (audience) unverifiable.push({ part: p.text, kind: p.kind, reason: `a headcount or audience size cannot be read from commit records (${f.full_name})${benchPath ? `; ${benchPath} is measurement material for speed or load and does not count people or adoption` : ""}` });
+          else if (benchPath) matched.push({ part: p.text, kind: "metric", evidence: [ev("tests", benchPath, `${f.html_url}/blob/${f.default_branch}/${benchPath}`)], note: "a benchmark or load-test path exists; the number itself is not checked against it" });
           else if (msg) unverifiable.push({ part: p.text, kind: p.kind, reason: `a commit message by the owner repeats the figure (${msg.sha.slice(0, 7)}), but a commit message is the owner's own text and not a measurement, and no benchmark or load test exists in ${f.full_name}` });
           else unverifiable.push({ part: p.text, kind: p.kind, reason: `a figure with a unit, but no benchmark, load test or recorded measurement exists in the repository evidence (${f.full_name})` });
           break;
@@ -839,7 +977,7 @@
         const m = matched.find((x) => x.kind === "metric");
         if (m) matched.push({ part: lead.text, kind: "outcome", evidence: m.evidence, note: "an outcome is only as backed as its figure: a measurement path exists, the result itself is not checked" });
         else {
-          unverifiable.push({ part: lead.text, kind: "outcome", reason: hasFigure ? `"${lead.text}" claims an outcome with a figure; commit records show what was changed, not what it achieved, and no benchmark or recorded measurement exists in ${f.full_name}` : `"${lead.text}" claims an outcome, but no commit of the owner mentions what it was about; commit records show what was changed, not what it achieved` });
+          unverifiable.push({ part: lead.text, kind: "outcome", reason: hasFigure ? `"${lead.text}" claims an outcome with a figure; commit records show what was changed, not what it achieved, and ${measurementPath(f) ? "no measurement material for that figure" : "no benchmark or recorded measurement"} exists in ${f.full_name}` : `"${lead.text}" claims an outcome, but no commit of the owner mentions what it was about; commit records show what was changed, not what it achieved` });
           leadFailed = true;
         }
       }
