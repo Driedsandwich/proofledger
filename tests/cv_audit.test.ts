@@ -151,3 +151,104 @@ test("a role verb with people in the bullet is unbacked", async () => {
     assert.equal(v!.verdict, "unbacked", b);
   }
 });
+
+// ---- which paths count as measurement material, and what that material can measure ----
+const FAST = "Rewrote the search indexer in Rust, making queries 10x faster";
+/** A repository that holds the given path: "name/" is a root folder, ".github/workflows/x" a workflow, "tests/x" a test file. */
+const holding = (path: string): FakeRepo => {
+  const b = base();
+  if (path.startsWith(".github/workflows/")) return base({ workflows: [...b.workflows!, path] });
+  if (path.startsWith("tests/")) return base({ tests: [...b.tests!, path] });
+  return base({ root: [...b.root!, { name: path.replace(/\/$/, ""), type: path.endsWith("/") ? "dir" : "file" }] });
+};
+const figureOn = async (path: string) => {
+  const [v] = await audit([FAST], holding(path));
+  return v!.matched.find((m) => m.kind === "metric");
+};
+
+for (const path of ["benchmarks/", "load-tests/", "loadtesting/"])
+  test(`${path} is measurement material for a speed claim`, async () => {
+    const m = await figureOn(path);
+    assert.ok(m, path);
+    assert.equal(m.evidence[0]!.label, path.replace(/\/$/, ""));
+  });
+
+for (const path of ["loader.py", "profile.py"])
+  test(`a repository with only ${path} has no measurement material`, async () => {
+    const [v] = await audit([FAST], holding(path));
+    assert.ok(!v!.matched.some((m) => m.kind === "metric"), JSON.stringify(v!.matched));
+    assert.match(unverifiedParts(v!), /10x/);
+  });
+
+test("measurement material does not back a head count, and the reason says so", async () => {
+  const [v] = await audit(["Built a Rust indexer used by 400 users"], holding("benchmarks/"));
+  assert.ok(!v!.matched.some((m) => m.kind === "metric"), JSON.stringify(v!.matched));
+  assert.equal(v!.verdict, "partially_backed");
+  const u = v!.unverifiable.find((x) => x.part === "400 users")!;
+  assert.match(u.reason, /audience size/);
+  assert.match(u.reason, /benchmarks.*does not count people or adoption/);
+});
+
+test("names a real repository uses for benchmarks and load tests count", async () => {
+  for (const path of ["benches/", "benchmark.py", "BENCHMARKS.md", "perf/", "performance/", "profiling/", "stress/", "stress-tests/", "loadtest/", "loadTests/", "load_testing/", "load_test.js", "loadtest.py", "k6/", "locustfile.py", "tests/parser_bench_test.go", ".github/workflows/benchmark.yml", ".github/workflows/load-test.yml"])
+    assert.ok(await figureOn(path), path);
+});
+
+test("a name that only begins like a measurement word does not count", async () => {
+  for (const path of ["load/", "load.py", "loaders/", "loading/", "load-balancer/", "download-tests/", "tests/test_loader.py", "tests/test_load.py", "tests/load_test.go", "tests/load.test.ts", "load_test.py", "DataLoader.java", "profile.py", "profiles/", "user_profile.py", "profiler.py", "performance.py", "stress.py", "perfect.py", "perform.py", "workbench/"])
+    assert.equal(await figureOn(path), undefined, path);
+});
+
+test("no audience or adoption count is measured by a benchmark folder", async () => {
+  for (const figure of ["400 users", "1 user", "20 customers", "5k downloads", "300 stars", "90 installs", "2k visitors", "3x more users", "40% more active customers"]) {
+    const [v] = await audit([`Built a Rust indexer with ${figure}`], holding("benchmarks/"));
+    assert.ok(!v!.matched.some((m) => m.kind === "metric"), `${figure}: ${JSON.stringify(v!.matched)}`);
+    assert.ok(v!.unverifiable.some((u) => /audience size/.test(u.reason)), `${figure}: ${JSON.stringify(v!.unverifiable)}`);
+  }
+});
+
+test("a rate is matched and the head count beside it is not", async () => {
+  const [v] = await audit(["Built a Rust indexer handling 10k requests per second for 400 users"], holding("benchmarks/"));
+  assert.deepEqual(v!.matched.filter((m) => m.kind === "metric").map((m) => m.part), ["10k requests per second"]);
+  assert.match(unverifiedParts(v!), /400 users/);
+  assert.equal(v!.verdict, "partially_backed");
+});
+
+test("an outcome about a head count does not claim that no benchmark exists when one does", async () => {
+  const [v] = await audit(["Grew the indexer to 400 users"], holding("benchmarks/"));
+  assert.equal(v!.verdict, "unbacked");
+  assert.doesNotMatch(v!.unverifiable.map((u) => u.reason).join(" "), /no benchmark/);
+});
+
+test("a speed figure that only mentions users is still a speed figure", async () => {
+  for (const b of ["Reduced latency for users by 40%", "Made queries 10x faster for users"]) {
+    const [v] = await audit([b], holding("benchmarks/"));
+    assert.ok(v!.matched.some((m) => m.kind === "metric"), `${b}: ${JSON.stringify(v!.unverifiable)}`);
+  }
+});
+
+test("growth of an audience is a count of people however the figure is worded", async () => {
+  for (const b of ["Grew users 5x", "Increased active users by 40%", "Doubled downloads to 5k downloads", "Served fifty users"]) {
+    const [v] = await audit([b], holding("benchmarks/"));
+    assert.ok(!v!.matched.some((m) => m.kind === "metric"), `${b}: ${JSON.stringify(v!.matched)}`);
+  }
+});
+
+test("a measurement name keeps counting when it is written as a test file", async () => {
+  for (const path of ["tests/perf_test.go", "tests/test_performance.py", "stress_test.py", "tests/performance.test.ts", "tests/test_bench.py"])
+    assert.ok(await figureOn(path), path);
+});
+
+test("longer wordings of audience growth are still counts of people", async () => {
+  for (const b of ["Increased monthly active users by 40%", "Grew the user base by 40%", "Increased the number of paying customers by 40%"]) {
+    const [v] = await audit([b], holding("benchmarks/"));
+    assert.ok(!v!.matched.some((m) => m.kind === "metric"), `${b}: ${JSON.stringify(v!.matched)}`);
+  }
+});
+
+test("download time and install size are not audiences", async () => {
+  for (const b of ["Rewrote the search indexer, cutting download time by 30%", "Rewrote the search indexer, reducing install size by 40%", "Increased user search speed by 40%"]) {
+    const [v] = await audit([b], holding("benchmarks/"));
+    assert.ok(v!.matched.some((m) => m.kind === "metric"), `${b}: ${JSON.stringify(v!.unverifiable)}`);
+  }
+});

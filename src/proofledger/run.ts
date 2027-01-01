@@ -173,7 +173,18 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
       }),
     );
   }
+  const auditStart = gh.calls.length;
   const bullets = scan.subject && input.cv_bullets.length > 0 ? await auditBullets(gh, input.cv_bullets, scan.repos, scan.subject) : [];
+  // Audit can read workflow files and directories after the scan has finished.
+  const failedReads = gh.calls.slice(auditStart).filter((c) => !c.skipped && c.status !== 200);
+  if (failedReads.length) {
+    scan.partial = true;
+    for (const c of failedReads) {
+      const reason = c.rate_limited ? `API rate limit reached${gh.rate.reset_at ? `; the rate limit resets at ${gh.rate.reset_at}` : ""}` : c.status ? `HTTP ${c.status}` : "no response";
+      const detail = `CV audit: ${c.path}: ${reason}`;
+      if (!scan.partial_reasons.includes(detail)) scan.partial_reasons.push(detail);
+    }
+  }
   for (const b of bullets) {
     decisions.append(makeDecision({ type: "D4_audit", kind: "matcher", source_id: input.target, scope: b.bullet, output: { verdict: b.verdict, repo: b.repo }, confidence: b.matched.length + b.unverifiable.length > 0 ? b.matched.length / (b.matched.length + b.unverifiable.length) : 0, facts: { reason: b.reason, unverifiable: b.unverifiable.map((u) => u.part) } }));
   }
@@ -260,11 +271,15 @@ export async function runAction(input: RunInput, deps: RunDeps): Promise<RunResu
     if (!a) continue;
     if (uniqFlags.includes("lookalike_without_credit") && a.lookalikes.length > 0 && (a.outcome === "not_author" || a.outcome === "unknown")) {
       const l = a.lookalikes[0]!;
-      asks.push({ kind: "lookalike", text: `The ${a.counts.human} commits in ${rep.repo} are linked to the account ${l.login} (id ${l.id}${l.created_at ? `, created ${l.created_at.slice(0, 10)}` : ""}), not to ${a.subject.login} (id ${a.subject.id}); that account name is a near-duplicate of yours (${l.why}). No claim was produced for you. Did you mean a different repository?` });
+      const count = a.by_account.find((x) => x.id === l.id)!.commits;
+      const which = count === a.counts.human ? `The ${count}` : `${count} of ${a.counts.human} human`;
+      asks.push({ kind: "lookalike", text: `${which} commits in ${rep.repo} ${count === 1 && a.counts.human > 1 ? "is" : "are"} linked to the account ${l.login} (id ${l.id}${l.created_at ? `, created ${l.created_at.slice(0, 10)}` : ""}), not to ${a.subject.login} (id ${a.subject.id}); that account name is a near-duplicate of yours (${l.why}). No claim was produced for you. Did you mean a different repository?` });
     }
     if (uniqFlags.includes("unverified_trailer_unresolved") && a.unverified_trailers.length > 0 && a.outcome === "unknown") {
       const t = a.unverified_trailers[0]!;
-      asks.push({ kind: "unverified_trailer", text: `A commit (${t.sha.slice(0, 7)}) in ${rep.repo} has a Co-authored-by trailer naming "${t.name}" <${t.email}>. This address is not a noreply address with your account id and links to no account${t.account_lookup === "no_account" ? " (an e-mail search returned 0 users)" : ""}, so it is an unverified trailer and gives no credit. Is this contribution really yours? Nothing was published.` });
+      const lookup = t.account_lookup === "no_account" ? " and links to no account (an e-mail search returned 0 users)"
+        : t.account_lookup === "found" ? " (an e-mail search found your account, but the commit supplies no id for this trailer)" : " (the account link could not be verified)";
+      asks.push({ kind: "unverified_trailer", text: `A commit (${t.sha.slice(0, 7)}) in ${rep.repo} has a Co-authored-by trailer naming "${t.name}" <${t.email}>. This address is not a noreply address with your account id${lookup}, so it is an unverified trailer and gives no credit. Is this contribution really yours? Nothing was published.` });
     }
   }
   if (uniqFlags.includes("stale_pr_misattribution") && owner) {

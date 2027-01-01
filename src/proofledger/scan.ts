@@ -177,8 +177,9 @@ export async function scanTarget(gh: GitHubClient, targetRaw: string, now: strin
     const outs = done.map((r) => r.authorship!.outcome);
     const pick: AuthorshipOutcome = outs.includes("author") ? "author" : outs.includes("co_author") ? "co_author" : outs.length > 0 && outs.every((o) => o === "not_author") ? "not_author" : "unknown";
     const conf = done.length > 0 ? Math.min(...done.map((r) => r.authorship!.confidence)) : 0;
-    const A = done.reduce((s, r) => s + r.authorship!.counts.subject, 0);
-    const H = done.reduce((s, r) => s + (r.authorship!.fork.is_fork ? 0 : r.authorship!.counts.human), 0);
+    const originals = done.filter((r) => !r.authorship!.fork.is_fork);
+    const A = originals.reduce((s, r) => s + r.authorship!.counts.subject, 0);
+    const H = originals.reduce((s, r) => s + r.authorship!.counts.human, 0);
     d1 = {
       outcome: pick,
       share: H > 0 ? Math.round((A / H) * 1000) / 1000 : null,

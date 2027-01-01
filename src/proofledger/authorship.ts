@@ -87,7 +87,7 @@ export async function decideAuthorship(gh: GitHubClient, facts: RepoFacts, subje
   const trailerVerified: CommitInfo[] = [];
   const unverified: Authorship["unverified_trailers"] = [];
   const searchedEmails = new Map<string, "no_account" | "not_checked" | "found">();
-  for (const c of seen) {
+  for (const c of humans) {
     if (mine(c)) continue;
     for (const t of c.trailers) {
       if (t.noreply_id === subject.id) {
@@ -107,13 +107,14 @@ export async function decideAuthorship(gh: GitHubClient, facts: RepoFacts, subje
           const s = await gh.get(`/search/users?q=${encodeURIComponent(t.email)}+in:email`);
           if (s.status === 200 && Array.isArray(s.body?.items)) {
             state = s.body.items.some((i: any) => i.id === subject.id) ? "found" : s.body.items.length === 0 ? "no_account" : "not_checked";
+          } else if (!s.skipped) {
+            facts.gaps.push({ endpoint: "/search/users", status: s.status, reason: s.rateLimited ? "API rate limit reached" : s.error ?? `HTTP ${s.status}`, reset_at: s.rateLimited ? gh.rate.reset_at : undefined });
           }
         }
         searchedEmails.set(t.email, state);
       }
-      if (state === "found") {
-        if (!trailerVerified.includes(c)) trailerVerified.push(c);
-      } else unverified.push({ sha: c.sha, name: t.name, email: t.email, account_lookup: state });
+      // A search hit is context for the owner, not an id in the commit.
+      unverified.push({ sha: c.sha, name: t.name, email: t.email, account_lookup: state });
     }
   }
 
@@ -187,7 +188,10 @@ export async function decideAuthorship(gh: GitHubClient, facts: RepoFacts, subje
     outcome = "unknown";
     rule = "D1-unverifiable-link";
     shareOf = "nothing links a commit to the owner's account id";
-    if (unverified.length > 0) notes.push("A trailer names the owner but its address is not a noreply address with the owner's id and links to no account; it is reported, not credited.");
+    if (unverified.length > 0) {
+      const noAccount = unverified.every((t) => t.account_lookup === "no_account");
+      notes.push(`A trailer names the owner but its address is not a noreply address with the owner's id${noAccount ? " and links to no account" : ""}; it is reported, not credited.`);
+    }
     if (unlinkedLooksLikeOwner.length > 0) notes.push("Some commits are linked to no account but carry the owner's name; a name is not proof.");
   } else {
     outcome = "not_author";

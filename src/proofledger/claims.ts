@@ -7,6 +7,7 @@
 //   S3 weak      = authored commits only
 //   S4 weak      = co-author (not the main author): the repo's tests, CI and releases are not the owner's own work
 //   S5 weak      = a contribution to a fork: only the owner's own commits count, never the upstream tests or CI
+import { unreadSignals } from "./signals";
 import type { Account, Authorship, Claim, Evidence, RepoFacts, Strength } from "./types";
 
 const NOISE_LANGUAGES = new Set(["Shell", "Dockerfile", "Makefile", "CMake", "Batchfile", "PowerShell", "Procfile"]);
@@ -42,11 +43,15 @@ export function strengthFor(facts: RepoFacts, authorship: Authorship, subject: A
   const signals = { tests, ci_green: ciGreen, release };
   if (authorship.outcome === "author") {
     if (tests && ciGreen) return { strength: "proven", rule: { id: "S1-author-tests-green-ci", why: "authored by the owner (account id) + tests present + latest CI run green" }, signals };
+    const unread = unreadSignals(facts);
     if (tests || ciGreen || release) {
       const have = [tests ? "tests" : "", ciGreen ? "green CI" : "", release ? "a release" : ""].filter(Boolean).join(" + ");
-      return { strength: "supported", rule: { id: "S2-author-one-signal", why: `authored by the owner + ${have}, but not tests and green CI together` }, signals };
+      const missing = (!tests && unread.tests) || (!ciGreen && (unread.workflows || unread.runs));
+      const why = `authored by the owner + ${have}, but ${missing ? "tests and green CI together could not be verified" : "not tests and green CI together"}`;
+      return { strength: "supported", rule: { id: "S2-author-one-signal", why }, signals };
     }
-    return { strength: "weak", rule: { id: "S3-authored-commits-only", why: "authored commits only: no tests, no green CI, no release by the owner" }, signals };
+    const why = Object.values(unread).some(Boolean) ? "authored commits only: no additional evidence verified; some lookups failed" : "authored commits only: no tests, no green CI, no release by the owner";
+    return { strength: "weak", rule: { id: "S3-authored-commits-only", why }, signals };
   }
   if (authorship.flags.includes("fork_contribution")) {
     return { strength: "weak", rule: { id: "S5-fork-contribution-weak", why: "a contribution to a fork: only the owner's own commits count; upstream tests, CI and history are not the owner's evidence" }, signals };
@@ -56,16 +61,17 @@ export function strengthFor(facts: RepoFacts, authorship: Authorship, subject: A
 
 function absentLines(f: RepoFacts, subject: Account): string[] {
   const out: string[] = [];
-  if (!f.tests.present) out.push(`no tests found (looked up ${f.tests.dirs_checked.map((d) => `contents/${d.path} -> ${d.status}`).join(", ")}; no test files in the root listing)`);
-  if (f.ci.workflows.length === 0) out.push(`no CI workflow found (looked up contents/.github/workflows -> ${f.ci.workflow_lookup})`);
-  else if (!f.ci.latest) out.push(`a CI workflow exists but no completed run of it was found (actions/runs -> ${f.ci.runs_lookup})`);
-  else if (!f.ci.green) out.push(`the latest completed CI run did not pass (conclusion: ${f.ci.latest.conclusion})`);
+  const unread = unreadSignals(f);
+  if (!unread.tests && !f.tests.present) out.push(`no tests found (looked up ${f.tests.dirs_checked.map((d) => `contents/${d.path} -> ${d.status}`).join(", ")}; no test files in the root listing)`);
+  if (!unread.workflows && f.ci.workflows.length === 0) out.push(`no CI workflow found (looked up contents/.github/workflows -> ${f.ci.workflow_lookup})`);
+  else if (!unread.workflows && !unread.runs && !f.ci.latest) out.push(`a CI workflow exists but no completed run of it was found (actions/runs -> ${f.ci.runs_lookup})`);
+  else if (f.ci.latest && !f.ci.green) out.push(`the latest completed CI run did not pass (conclusion: ${f.ci.latest.conclusion})`);
   const other = f.ci.other_runs;
-  if (other.length > 0) {
+  if (!unread.workflows && other.length > 0) {
     const names = [...new Set(other.map((r) => r.name).filter(Boolean))].slice(0, 2).map((n) => `"${n}"`).join(", ");
     out.push(`actions/runs lists ${other.length} run(s) of workflows that have no workflow file in the repository${names ? ` (for example ${names})` : ""}; they are not counted as CI`);
-  } else if (f.ci.workflows.length === 0) out.push(`no CI runs found (looked up actions/runs -> ${f.ci.runs_lookup}, 0 runs)`);
-  if (releasesByOwner(f, subject).length === 0) out.push(`no published release by the owner (releases: ${f.releases.length} listed)`);
+  } else if (!unread.workflows && !unread.runs && f.ci.workflows.length === 0) out.push(`no CI runs found (looked up actions/runs -> ${f.ci.runs_lookup}, 0 runs)`);
+  if (!unread.releases && releasesByOwner(f, subject).length === 0) out.push(`no published release by the owner (releases: ${f.releases.length} listed)`);
   return out;
 }
 
@@ -119,6 +125,7 @@ export function extractClaims(facts: RepoFacts, authorship: Authorship, subject:
   if (authorship.outcome !== "author" && authorship.outcome !== "co_author") return [];
 
   const topicLang = lang ?? facts.description.split(/\s+/)[0] ?? "general";
+  const project = facts.gaps.some((g) => g.endpoint === "/languages") ? "project" : `${topicLang} project`;
   const docsOnly = !lang && facts.prose.length > 0;
   const topic = lang ? slugTopic(lang) : docsOnly ? "documentation" : "general";
   const s = strengthFor(facts, authorship, subject);
@@ -146,11 +153,11 @@ export function extractClaims(facts: RepoFacts, authorship: Authorship, subject:
 
   let text: string;
   if (authorship.outcome === "author") {
-    text = docsOnly ? `Wrote documentation in ${facts.full_name}: ${A} of ${H} human commits are by this account (${facts.prose.length} Markdown or text file${facts.prose.length === 1 ? "" : "s"})` : `Authored the ${topicLang} project ${facts.full_name}: ${A} of ${H} human commits are by this account`;
+    text = docsOnly ? `Wrote documentation in ${facts.full_name}: ${A} of ${H} human commits are by this account (${facts.prose.length} Markdown or text file${facts.prose.length === 1 ? "" : "s"})` : `Authored the ${project} ${facts.full_name}: ${A} of ${H} human commits are by this account`;
     const have = [s.signals.tests ? "tests" : "", s.signals.ci_green ? "a passing CI run" : "", s.signals.release ? "a published release" : ""].filter(Boolean);
     if (have.length > 0) text += `, with ${have.join(" and ")}`;
   } else {
-    text = `Contributed to the ${docsOnly ? "documentation in" : `${topicLang} project`} ${facts.full_name} (co-authored ${authorship.counts.trailer_verified || A} commit${(authorship.counts.trailer_verified || A) === 1 ? "" : "s"})`;
+    text = `Contributed to the ${docsOnly ? "documentation in" : project} ${facts.full_name} (co-authored ${authorship.counts.trailer_verified || A} commit${(authorship.counts.trailer_verified || A) === 1 ? "" : "s"})`;
     context.push(`This account authored ${A} commit${A === 1 ? "" : "s"} in ${facts.full_name}; the repository belongs to ${facts.owner.login}.`);
   }
 

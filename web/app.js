@@ -564,6 +564,17 @@
     }
   };
 
+  // src/proofledger/signals.ts
+  function unreadSignals(f) {
+    const failed = (endpoint) => f.gaps.some((g) => g.endpoint === endpoint);
+    return {
+      tests: failed("/contents/") || f.tests.dirs_checked.some((d) => failed(`/contents/${d.path}`)),
+      workflows: failed("/contents/.github/workflows"),
+      runs: failed("/actions/runs"),
+      releases: failed("/releases")
+    };
+  }
+
   // src/proofledger/audit.ts
   var AUTHORSHIP_VERBS = /* @__PURE__ */ new Set(["built", "implemented", "created", "developed", "designed", "wrote", "authored", "engineered", "added", "shipped", "launched", "architected", "coded", "programmed", "founded", "rewrote", "rebuilt", "ported", "refactored", "migrated", "configured", "introduced", "maintained"]);
   var OUTCOME_VERBS = /* @__PURE__ */ new Set(["improved", "increased", "reduced", "decreased", "boosted", "cut", "lowered", "raised", "grew", "accelerated", "saved", "doubled", "tripled", "halved", "drove", "lifted"]);
@@ -618,6 +629,113 @@
     for (const t of bag) if (t.startsWith(st)) return true;
     return false;
   }
+  var EVENT = "(?:push(?:es)?|commit|pull requests?|prs?|merge(?!\\s+requests?))\\b";
+  var CI_TRIGGER = new RegExp(
+    `(?:\\bon\\s+(?:(?:every|each)\\s+${EVENT}|push(?:es)?\\b)|(?<=\\b(?:runs?|running|ran|CI|Actions|tests?|builds?|checks?)\\s+)on\\s+(?:pull requests?|prs?)\\b)(?:(?:\\s*[,&/]\\s*(?:(?:and|or)\\s+)?|\\s+(?:and|or)\\s+)(?:on\\s+)?(?:(?:every|each)\\s+)?${EVENT})*`,
+    "gi"
+  );
+  var unquote = (s) => s.trim().replace(/^(["'])(.*)\1$/, "$2");
+  var indentOf = (line) => line.length - line.trimStart().length;
+  var yamlLines = (yaml) => yaml.split(/\r?\n/).map((l) => l.replace(/(^|\s)#.*$/, "").trimEnd()).filter(Boolean);
+  function readTriggers(yaml) {
+    const lines = yamlLines(yaml);
+    const start = lines.findIndex((l) => /^(?:on|"on"|'on')\s*:(?:\s|$)/.test(l));
+    if (start < 0) return null;
+    const events = /* @__PURE__ */ new Map();
+    const inline = lines[start].slice(lines[start].indexOf(":") + 1).trim();
+    if (inline) {
+      let names = [inline];
+      if (inline.startsWith("[")) {
+        const list = /^\[([^\[\]{}]*)\]/.exec([inline, ...lines.slice(start + 1)].join(" "));
+        if (!list) return null;
+        names = list[1].split(",").filter((x) => x.trim());
+      }
+      for (const n of names.map(unquote)) {
+        if (!/^[a-z_]+$/.test(n)) return null;
+        events.set(n, []);
+      }
+      return events;
+    }
+    const rest = lines.slice(start + 1);
+    const end = rest.findIndex((l) => /^[^\s-]/.test(l));
+    const block = end < 0 ? rest : rest.slice(0, end);
+    if (block.length === 0) return null;
+    const indent = indentOf(block[0]);
+    let filters = null;
+    let filterIndent = 0;
+    let types = null;
+    const closeTypes = () => {
+      if (types && !["opened", "synchronize", "reopened"].every((t) => types.includes(t))) filters.push("types");
+      types = null;
+    };
+    const listForm = block[0].trim().startsWith("-");
+    for (const line of block) {
+      const body = line.trim();
+      if (indentOf(line) === indent && (listForm || !body.startsWith("-"))) {
+        closeTypes();
+        const m = /^(?:-\s+(["']?[a-z_]+["']?)|(["']?[a-z_]+["']?)\s*:(.*))$/.exec(body);
+        if (!m) return null;
+        const value = (m[3] ?? "").trim();
+        filters = [];
+        filterIndent = 0;
+        events.set(unquote(m[1] ?? m[2]), filters);
+        if (value.startsWith("{")) filters.push(...[...value.matchAll(/([\w-]+)["']?\s*:/g)].map((x) => x[1]));
+        else if (value && !/^(?:~|null)$/i.test(value)) return null;
+        continue;
+      }
+      if (!filters || indentOf(line) < indent) return null;
+      filterIndent ||= indentOf(line);
+      const atKey = indentOf(line) === filterIndent;
+      const key = atKey ? /^["']?([\w-]+)["']?\s*:(.*)$/.exec(body) : null;
+      if (atKey && !key && !/^[-\]]/.test(body)) return null;
+      if (key) {
+        closeTypes();
+        if (key[1] === "types" && events.has("pull_request") && events.get("pull_request") === filters) types = key[2].split(/[\[\],\s"']+/).filter(Boolean);
+        else filters.push(key[1]);
+      } else if (types) types.push(unquote(body.replace(/^-\s*/, "")));
+    }
+    closeTypes();
+    return events;
+  }
+  function everyJobHasIf(yaml) {
+    const lines = yamlLines(yaml);
+    const start = lines.findIndex((l) => /^jobs\s*:$/.test(l));
+    if (start < 0) return false;
+    const jobs = [];
+    let indent = 0;
+    for (const line of lines.slice(start + 1)) {
+      const n = indentOf(line);
+      if (n === 0) break;
+      indent ||= n;
+      const job = jobs[jobs.length - 1];
+      if (n === indent) jobs.push({ keys: 0, guarded: false });
+      else if (job) {
+        job.keys ||= n;
+        if (n === job.keys && /^\s*if\s*:/.test(line)) job.guarded = true;
+      }
+    }
+    return jobs.length > 0 && jobs.every((j) => j.guarded);
+  }
+  function judgeTrigger(claim, wf, yaml) {
+    const no = (text) => ({ ok: false, text });
+    const every = /\b(?:every|each)\b/i.test(claim);
+    if (every && /\bcommit\b/i.test(claim)) return no(`a workflow trigger does not show a run on every commit: ${wf} can run at most once per push or pull request update`);
+    const wanted = [];
+    if (/\b(?:push(?:es)?|commit|merge)\b/i.test(claim)) wanted.push("push");
+    if (/\b(?:pull requests?|prs?)\b/i.test(claim)) wanted.push("pull_request");
+    const triggers = readTriggers(yaml);
+    if (!triggers) return no(`the trigger section (on:) of ${wf} could not be read`);
+    const notes = [];
+    for (const event of wanted) {
+      const filters = triggers.get(event);
+      if (!filters) return no(`${wf} is not triggered by ${event} (its triggers: ${[...triggers.keys()].join(", ")})`);
+      if (every && filters.length > 0) return no(`${wf} narrows ${event} by ${filters.join(", ")}, so it does not show a run on every one`);
+      if (filters.some((x) => x.startsWith("tags")) && !filters.some((x) => x.startsWith("branches"))) return no(`${wf} runs on ${event} only for tags (${filters.join(", ")})`);
+      notes.push(filters.length > 0 ? `${event} (narrowed by ${filters.join(", ")})` : event);
+    }
+    if (everyJobHasIf(yaml)) return no(`every job in ${wf} has an if: condition, which is not evaluated here`);
+    return { ok: true, text: `the workflow file is triggered on ${notes.join(" and ")}` };
+  }
   function parseBullet(raw) {
     const text = raw.replace(/^\s*(?:[-*•・]|\d+[.)])\s*/, "").trim();
     const parts = [];
@@ -639,7 +757,7 @@
     take(new RegExp(`~?\\b\\d[\\d,.]*\\s?(?:x|\xD7)(?![A-Za-z0-9])${CMP}|\\b\\d[\\d,.]*\\s?(?:times|fold)\\b${CMP}`, "gi"), "metric");
     take(/\b(?:\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|thousand|million|dozen)\s?(?:k|m|b|x|%)?\+?\s*(?:requests?|reqs?|users?|customers?|downloads?|stars?|ms|milliseconds|qps|rps|rows|records|messages|events|developers|installs?|visitors|engineers|people|members|contributors|employees|teammates|students|percent|%)(?:\s+(?:per|\/|a)\s+(?:second|sec|s|minute|min|day|hour))?/gi, "metric");
     take(/\b(?:reduc|improv|increas|cut|boost|sp[ei]d)\w*\s+[\w\s-]{0,30}?\bby\s+\d[\d,.]*\s?(?:%|x|percent)?/gi, "metric");
-    take(/\bon\s+(?:every|each)\s+(?:push|commit|pull request|pr|merge)\b|\bon\s+push\b/gi, "ci_trigger");
+    take(CI_TRIGGER, "ci_trigger");
     take(/\bruns?\s+(?:the\s+)?(?:whole\s+|full\s+|entire\s+)?(?:test suite|tests?)\b/gi, "ci_runs_tests");
     take(/\bcontinuous integration\b|\bCI\/CD\b|\bGitHub Actions\b|\bCI\b|\bworkflows?\b/gi, "ci");
     take(/\b(?:automated |unit |integration |end-to-end )?(?:tests?|test suite|testing)\b/gi, "tests");
@@ -662,6 +780,31 @@
     }
     flush();
     return { verb, text, parts };
+  }
+  var MEASURE_NAME = /(^| )(bench|benches|benchmarks?|benchmarking|(load|stress|perf|performance) ?(tests?|testing)|test (stress|perf|performance)|k6|locust|locustfile)( |$)/;
+  var MEASURE_DIR = /(^| )(perf|performance|profiling|stress)( |$)/;
+  var AUDIENCE = "(?:engineers|people|members|contributors|employees|teammates|students|developers|users?|customers?|visitors|installs?|downloads?|stars?)\\b";
+  var GROWTH = `\\b(?:grew|grow\\w*|increas\\w*|boost\\w*|rais\\w*|doubl\\w*|tripl\\w*)\\s+(?:the\\s+)?(?:number\\s+of\\s+)?(?:(?!(?:for|of|to|from|in|on|with|per|by)\\b)[\\w-]+\\s+){0,3}?${AUDIENCE}(?:\\s+(?:base|count|numbers))?(?:\\s+(?:by|to))?`;
+  var NUMBER_WORD = "(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|thousand|million|dozen)";
+  function countsAudience(figure, bullet) {
+    const escape = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const num = /\d[\d,.]*/.exec(figure)?.[0];
+    const own = new RegExp(`^(?:~?\\d[\\d,.]*\\s?(?:k|m|b|x|%)?\\+?|${NUMBER_WORD})\\s*${AUDIENCE}`, "i");
+    const followed = new RegExp(`${escape(figure)}\\s+(?:(?:of|more|new|active|daily|monthly|concurrent|paying|registered)\\s+)*${AUDIENCE}`, "i");
+    return own.test(figure) || followed.test(bullet) || num !== void 0 && new RegExp(`${GROWTH}\\s+~?${escape(num)}(?!\\d)`, "i").test(bullet);
+  }
+  function measurementPath(f) {
+    const paths = [...f.root.map((e) => ({ path: e.path, dir: e.type === "dir" })), ...[...f.tests.paths, ...f.ci.workflows].map((path) => ({ path, dir: false }))];
+    return paths.find(({ path, dir }) => {
+      const parts = path.split("/");
+      return parts.some((part, i) => {
+        const isDir = dir || i < parts.length - 1;
+        const stem2 = isDir ? part : part.replace(/\.[^.]+$/, "");
+        const name = !isDir && /^(test_load\.py|load_(test|spec)\.(go|rs|rb|py)|load\.(test|spec)\.[a-z]+|LoadTest\.java)$/.test(part) ? "load" : stem2;
+        const words = tokens(name).join(" ");
+        return MEASURE_NAME.test(words) || isDir && MEASURE_DIR.test(words);
+      });
+    })?.path;
   }
   function buildView(rep, subject) {
     const f = rep.facts;
@@ -697,6 +840,7 @@
     const f = rep.facts;
     const a = rep.authorship;
     const view = buildView(rep, subject);
+    const unread = unreadSignals(f);
     const matched = [];
     const unverifiable = [];
     const mineCommits = a.subject_commits.length > 0 ? a.subject_commits : a.trailer_commits;
@@ -728,13 +872,13 @@
           content++;
           const key = Object.keys(f.languages).find((k) => k.toLowerCase() === p.text.toLowerCase());
           if (key) matched.push({ part: p.text, kind: "language", evidence: [ev("language", `${key}: ${f.languages[key].toLocaleString("en-US")} bytes`, f.html_url)], note: "language bytes are context; the commits above are the authorship evidence" });
-          else unverifiable.push({ part: p.text, kind: p.kind, reason: `${p.text} is not among the languages GitHub reports for ${f.full_name}` });
+          else unverifiable.push({ part: p.text, kind: p.kind, reason: f.gaps.some((g) => g.endpoint === "/languages") ? "the language list could not be read" : `${p.text} is not among the languages GitHub reports for ${f.full_name}` });
           break;
         }
         case "tests":
           content++;
           if (f.tests.present) matched.push({ part: p.text, kind: "tests", evidence: f.tests.paths.slice(0, 4).map((t) => ev("tests", t, `${f.html_url}/blob/${f.default_branch}/${t}`, t)) });
-          else unverifiable.push({ part: p.text, kind: p.kind, reason: "no tests were found in the repository" });
+          else unverifiable.push({ part: p.text, kind: p.kind, reason: unread.tests ? "the test locations could not be read in full" : "no tests were found in the repository" });
           break;
         case "ci":
           content++;
@@ -742,7 +886,7 @@
             const e = f.ci.workflows.slice(0, 2).map((w) => ev("workflow", w, `${f.html_url}/blob/${f.default_branch}/${w}`, w));
             if (f.ci.latest) e.push(ev("ci_run", `CI run ${f.ci.latest.id} (${f.ci.latest.conclusion})`, f.ci.latest.url, String(f.ci.latest.id)));
             matched.push({ part: p.text, kind: "ci", evidence: e });
-          } else unverifiable.push({ part: p.text, kind: p.kind, reason: "no CI workflow was found in the repository" });
+          } else unverifiable.push({ part: p.text, kind: p.kind, reason: unread.workflows ? "the workflow list could not be read" : "no CI workflow was found in the repository" });
           break;
         case "ci_runs_tests":
         case "ci_trigger": {
@@ -754,11 +898,16 @@
             text = r.status === 200 ? fileText(r) : null;
           }
           if (!wf || text === null) {
-            unverifiable.push({ part: p.text, kind: p.kind, reason: wf ? `the workflow file ${wf} could not be read` : "no CI workflow was found" });
+            unverifiable.push({ part: p.text, kind: p.kind, reason: wf ? `the workflow file ${wf} could not be read` : unread.workflows ? "the workflow list could not be read" : "no CI workflow was found" });
           } else {
-            const ok = p.kind === "ci_runs_tests" ? /\btest/i.test(text) : /\bpush\b/i.test(text.split(/\n(?=jobs:)/)[0] ?? text);
-            if (ok) matched.push({ part: p.text, kind: p.kind, evidence: [ev("workflow", wf, `${f.html_url}/blob/${f.default_branch}/${wf}`, wf)], note: p.kind === "ci_runs_tests" ? "the workflow file runs a test command" : "the workflow file is triggered on push" });
-            else unverifiable.push({ part: p.text, kind: p.kind, reason: `${wf} does not show ${p.kind === "ci_runs_tests" ? "a test command" : "a push trigger"}` });
+            let result;
+            if (p.kind === "ci_trigger") result = judgeTrigger(p.text, wf, text);
+            else result = /\btest/i.test(text) ? { ok: true, text: "the workflow file runs a test command" } : { ok: false, text: `${wf} does not show a test command` };
+            if (result.ok) matched.push({ part: p.text, kind: p.kind, evidence: [ev("workflow", wf, `${f.html_url}/blob/${f.default_branch}/${wf}`, wf)], note: result.text });
+            else {
+              const others = p.kind === "ci_trigger" ? f.ci.workflows.length - 1 : 0;
+              unverifiable.push({ part: p.text, kind: p.kind, reason: others > 0 ? `${result.text}; ${others} other workflow file(s) were not checked` : result.text });
+            }
           }
           break;
         }
@@ -766,16 +915,17 @@
           content++;
           const rel = f.releases.filter((r) => !r.draft && r.author_id === subject.id);
           if (rel.length > 0) matched.push({ part: p.text, kind: "release", evidence: rel.slice(0, 3).map((r) => ev("release", `release ${r.tag}`, r.url, r.tag)) });
-          else unverifiable.push({ part: p.text, kind: p.kind, reason: "no published release by the owner was found" });
+          else unverifiable.push({ part: p.text, kind: p.kind, reason: unread.releases ? "the release list could not be read" : "no published release by the owner was found" });
           break;
         }
         case "metric": {
           content++;
           const num = /\d[\d,.]*\s?(?:k|m|b|x|%)?/i.exec(p.text)?.[0]?.replace(/\s+/g, "").toLowerCase() ?? "";
-          const benchPath = [...view.pathHits.keys()].find((t) => /^(bench|benchmark|benchmarks|load|loadtest|perf|performance|stress|k6|locust|profil)/.test(t));
+          const benchPath = measurementPath(f);
+          const audience = countsAudience(p.text, bullet.text);
           const msg = num ? view.commitsBy.find((c) => [...c.tokens].some((t) => t === num.replace(/[,.]$/, ""))) : void 0;
-          if (benchPath) matched.push({ part: p.text, kind: "metric", evidence: [ev("tests", benchPath, view.pathHits.get(benchPath))], note: "a benchmark or load-test path exists; the number itself is not checked against it" });
-          else if (/\b(engineers|people|members|contributors|employees|teammates|students|developers|users|customers)\b/i.test(p.text)) unverifiable.push({ part: p.text, kind: p.kind, reason: `a headcount or audience size cannot be read from commit records (${f.full_name})` });
+          if (audience) unverifiable.push({ part: p.text, kind: p.kind, reason: `a headcount or audience size cannot be read from commit records (${f.full_name})${benchPath ? `; ${benchPath} is measurement material for speed or load and does not count people or adoption` : ""}` });
+          else if (benchPath) matched.push({ part: p.text, kind: "metric", evidence: [ev("tests", benchPath, `${f.html_url}/blob/${f.default_branch}/${benchPath}`)], note: "a benchmark or load-test path exists; the number itself is not checked against it" });
           else if (msg) unverifiable.push({ part: p.text, kind: p.kind, reason: `a commit message by the owner repeats the figure (${msg.sha.slice(0, 7)}), but a commit message is the owner's own text and not a measurement, and no benchmark or load test exists in ${f.full_name}` });
           else unverifiable.push({ part: p.text, kind: p.kind, reason: `a figure with a unit, but no benchmark, load test or recorded measurement exists in the repository evidence (${f.full_name})` });
           break;
@@ -827,7 +977,7 @@
         const m = matched.find((x) => x.kind === "metric");
         if (m) matched.push({ part: lead.text, kind: "outcome", evidence: m.evidence, note: "an outcome is only as backed as its figure: a measurement path exists, the result itself is not checked" });
         else {
-          unverifiable.push({ part: lead.text, kind: "outcome", reason: hasFigure ? `"${lead.text}" claims an outcome with a figure; commit records show what was changed, not what it achieved, and no benchmark or recorded measurement exists in ${f.full_name}` : `"${lead.text}" claims an outcome, but no commit of the owner mentions what it was about; commit records show what was changed, not what it achieved` });
+          unverifiable.push({ part: lead.text, kind: "outcome", reason: hasFigure ? `"${lead.text}" claims an outcome with a figure; commit records show what was changed, not what it achieved, and ${measurementPath(f) ? "no measurement material for that figure" : "no benchmark or recorded measurement"} exists in ${f.full_name}` : `"${lead.text}" claims an outcome, but no commit of the owner mentions what it was about; commit records show what was changed, not what it achieved` });
           leadFailed = true;
         }
       }
@@ -1008,11 +1158,15 @@
     const signals = { tests, ci_green: ciGreen, release };
     if (authorship.outcome === "author") {
       if (tests && ciGreen) return { strength: "proven", rule: { id: "S1-author-tests-green-ci", why: "authored by the owner (account id) + tests present + latest CI run green" }, signals };
+      const unread = unreadSignals(facts);
       if (tests || ciGreen || release) {
         const have = [tests ? "tests" : "", ciGreen ? "green CI" : "", release ? "a release" : ""].filter(Boolean).join(" + ");
-        return { strength: "supported", rule: { id: "S2-author-one-signal", why: `authored by the owner + ${have}, but not tests and green CI together` }, signals };
+        const missing = !tests && unread.tests || !ciGreen && (unread.workflows || unread.runs);
+        const why2 = `authored by the owner + ${have}, but ${missing ? "tests and green CI together could not be verified" : "not tests and green CI together"}`;
+        return { strength: "supported", rule: { id: "S2-author-one-signal", why: why2 }, signals };
       }
-      return { strength: "weak", rule: { id: "S3-authored-commits-only", why: "authored commits only: no tests, no green CI, no release by the owner" }, signals };
+      const why = Object.values(unread).some(Boolean) ? "authored commits only: no additional evidence verified; some lookups failed" : "authored commits only: no tests, no green CI, no release by the owner";
+      return { strength: "weak", rule: { id: "S3-authored-commits-only", why }, signals };
     }
     if (authorship.flags.includes("fork_contribution")) {
       return { strength: "weak", rule: { id: "S5-fork-contribution-weak", why: "a contribution to a fork: only the owner's own commits count; upstream tests, CI and history are not the owner's evidence" }, signals };
@@ -1021,16 +1175,17 @@
   }
   function absentLines(f, subject) {
     const out = [];
-    if (!f.tests.present) out.push(`no tests found (looked up ${f.tests.dirs_checked.map((d) => `contents/${d.path} -> ${d.status}`).join(", ")}; no test files in the root listing)`);
-    if (f.ci.workflows.length === 0) out.push(`no CI workflow found (looked up contents/.github/workflows -> ${f.ci.workflow_lookup})`);
-    else if (!f.ci.latest) out.push(`a CI workflow exists but no completed run of it was found (actions/runs -> ${f.ci.runs_lookup})`);
-    else if (!f.ci.green) out.push(`the latest completed CI run did not pass (conclusion: ${f.ci.latest.conclusion})`);
+    const unread = unreadSignals(f);
+    if (!unread.tests && !f.tests.present) out.push(`no tests found (looked up ${f.tests.dirs_checked.map((d) => `contents/${d.path} -> ${d.status}`).join(", ")}; no test files in the root listing)`);
+    if (!unread.workflows && f.ci.workflows.length === 0) out.push(`no CI workflow found (looked up contents/.github/workflows -> ${f.ci.workflow_lookup})`);
+    else if (!unread.workflows && !unread.runs && !f.ci.latest) out.push(`a CI workflow exists but no completed run of it was found (actions/runs -> ${f.ci.runs_lookup})`);
+    else if (f.ci.latest && !f.ci.green) out.push(`the latest completed CI run did not pass (conclusion: ${f.ci.latest.conclusion})`);
     const other = f.ci.other_runs;
-    if (other.length > 0) {
+    if (!unread.workflows && other.length > 0) {
       const names = [...new Set(other.map((r) => r.name).filter(Boolean))].slice(0, 2).map((n) => `"${n}"`).join(", ");
       out.push(`actions/runs lists ${other.length} run(s) of workflows that have no workflow file in the repository${names ? ` (for example ${names})` : ""}; they are not counted as CI`);
-    } else if (f.ci.workflows.length === 0) out.push(`no CI runs found (looked up actions/runs -> ${f.ci.runs_lookup}, 0 runs)`);
-    if (releasesByOwner(f, subject).length === 0) out.push(`no published release by the owner (releases: ${f.releases.length} listed)`);
+    } else if (!unread.workflows && !unread.runs && f.ci.workflows.length === 0) out.push(`no CI runs found (looked up actions/runs -> ${f.ci.runs_lookup}, 0 runs)`);
+    if (!unread.releases && releasesByOwner(f, subject).length === 0) out.push(`no published release by the owner (releases: ${f.releases.length} listed)`);
     return out;
   }
   function partialReasons(f) {
@@ -1076,6 +1231,7 @@
     }
     if (authorship.outcome !== "author" && authorship.outcome !== "co_author") return [];
     const topicLang = lang ?? facts.description.split(/\s+/)[0] ?? "general";
+    const project = facts.gaps.some((g) => g.endpoint === "/languages") ? "project" : `${topicLang} project`;
     const docsOnly = !lang && facts.prose.length > 0;
     const topic = lang ? slugTopic(lang) : docsOnly ? "documentation" : "general";
     const s = strengthFor(facts, authorship, subject);
@@ -1101,11 +1257,11 @@
     if (docsOnly) context.push(`GitHub reports no programming language for this repository; ${facts.prose.length} prose file(s) (Markdown or text) were found (context only, not proof)`);
     let text;
     if (authorship.outcome === "author") {
-      text = docsOnly ? `Wrote documentation in ${facts.full_name}: ${A} of ${H} human commits are by this account (${facts.prose.length} Markdown or text file${facts.prose.length === 1 ? "" : "s"})` : `Authored the ${topicLang} project ${facts.full_name}: ${A} of ${H} human commits are by this account`;
+      text = docsOnly ? `Wrote documentation in ${facts.full_name}: ${A} of ${H} human commits are by this account (${facts.prose.length} Markdown or text file${facts.prose.length === 1 ? "" : "s"})` : `Authored the ${project} ${facts.full_name}: ${A} of ${H} human commits are by this account`;
       const have = [s.signals.tests ? "tests" : "", s.signals.ci_green ? "a passing CI run" : "", s.signals.release ? "a published release" : ""].filter(Boolean);
       if (have.length > 0) text += `, with ${have.join(" and ")}`;
     } else {
-      text = `Contributed to the ${docsOnly ? "documentation in" : `${topicLang} project`} ${facts.full_name} (co-authored ${authorship.counts.trailer_verified || A} commit${(authorship.counts.trailer_verified || A) === 1 ? "" : "s"})`;
+      text = `Contributed to the ${docsOnly ? "documentation in" : project} ${facts.full_name} (co-authored ${authorship.counts.trailer_verified || A} commit${(authorship.counts.trailer_verified || A) === 1 ? "" : "s"})`;
       context.push(`This account authored ${A} commit${A === 1 ? "" : "s"} in ${facts.full_name}; the repository belongs to ${facts.owner.login}.`);
     }
     return [
@@ -1445,7 +1601,7 @@ ${section}`;
     const trailerVerified = [];
     const unverified = [];
     const searchedEmails = /* @__PURE__ */ new Map();
-    for (const c of seen) {
+    for (const c of humans) {
       if (mine(c)) continue;
       for (const t of c.trailers) {
         if (t.noreply_id === subject.id) {
@@ -1462,13 +1618,13 @@ ${section}`;
             const s = await gh.get(`/search/users?q=${encodeURIComponent(t.email)}+in:email`);
             if (s.status === 200 && Array.isArray(s.body?.items)) {
               state = s.body.items.some((i) => i.id === subject.id) ? "found" : s.body.items.length === 0 ? "no_account" : "not_checked";
+            } else if (!s.skipped) {
+              facts.gaps.push({ endpoint: "/search/users", status: s.status, reason: s.rateLimited ? "API rate limit reached" : s.error ?? `HTTP ${s.status}`, reset_at: s.rateLimited ? gh.rate.reset_at : void 0 });
             }
           }
           searchedEmails.set(t.email, state);
         }
-        if (state === "found") {
-          if (!trailerVerified.includes(c)) trailerVerified.push(c);
-        } else unverified.push({ sha: c.sha, name: t.name, email: t.email, account_lookup: state });
+        unverified.push({ sha: c.sha, name: t.name, email: t.email, account_lookup: state });
       }
     }
     const unlinked = humans.filter((c) => c.account_id === null);
@@ -1537,7 +1693,10 @@ ${section}`;
       outcome = "unknown";
       rule = "D1-unverifiable-link";
       shareOf = "nothing links a commit to the owner's account id";
-      if (unverified.length > 0) notes.push("A trailer names the owner but its address is not a noreply address with the owner's id and links to no account; it is reported, not credited.");
+      if (unverified.length > 0) {
+        const noAccount = unverified.every((t) => t.account_lookup === "no_account");
+        notes.push(`A trailer names the owner but its address is not a noreply address with the owner's id${noAccount ? " and links to no account" : ""}; it is reported, not credited.`);
+      }
       if (unlinkedLooksLikeOwner.length > 0) notes.push("Some commits are linked to no account but carry the owner's name; a name is not proof.");
     } else {
       outcome = "not_author";
@@ -1671,9 +1830,9 @@ ${section}`;
     const meta = await call("", true);
     if (meta.status !== 200 || !meta.body) return { facts: null, failure: gaps[0] ?? { endpoint: "(repository)", status: meta.status, reason: "not readable" } };
     const m = meta.body;
-    const langRes = await call("/languages");
+    const langRes = await call("/languages", true);
     const languages = langRes.status === 200 && langRes.body && typeof langRes.body === "object" ? langRes.body : {};
-    const commitsRes = await call("/commits?per_page=100");
+    const commitsRes = await call("/commits?per_page=100", true);
     let commits = [];
     if (commitsRes.status === 200 && Array.isArray(commitsRes.body)) commits = commitsRes.body.map(normCommit);
     else if (commitsRes.status === 409) {
@@ -1728,7 +1887,7 @@ ${section}`;
       if (e.type === "file" && TEST_FILE.test(String(e.name))) testPaths.push(String(e.path));
     }
     const prose = [];
-    if (!Object.values(languages).some((n) => Number(n) > 0)) {
+    if (langRes.status === 200 && !Object.values(languages).some((n) => Number(n) > 0)) {
       const PROSE = /\.(md|markdown|mdx|rst|txt|adoc|org)$/i;
       for (const e of rootEntries) if (e.type === "file" && PROSE.test(String(e.name))) prose.push(String(e.path));
       for (const d of rootEntries.filter((e) => e.type === "dir" && !String(e.name).startsWith(".")).slice(0, 3)) {
@@ -1944,8 +2103,9 @@ ${section}`;
       const outs = done.map((r) => r.authorship.outcome);
       const pick = outs.includes("author") ? "author" : outs.includes("co_author") ? "co_author" : outs.length > 0 && outs.every((o) => o === "not_author") ? "not_author" : "unknown";
       const conf = done.length > 0 ? Math.min(...done.map((r) => r.authorship.confidence)) : 0;
-      const A = done.reduce((s, r) => s + r.authorship.counts.subject, 0);
-      const H = done.reduce((s, r) => s + (r.authorship.fork.is_fork ? 0 : r.authorship.counts.human), 0);
+      const originals = done.filter((r) => !r.authorship.fork.is_fork);
+      const A = originals.reduce((s, r) => s + r.authorship.counts.subject, 0);
+      const H = originals.reduce((s, r) => s + r.authorship.counts.human, 0);
       d1 = {
         outcome: pick,
         share: H > 0 ? Math.round(A / H * 1e3) / 1e3 : null,
@@ -2070,7 +2230,17 @@ ${section}`;
         })
       );
     }
+    const auditStart = gh.calls.length;
     const bullets = scan.subject && input.cv_bullets.length > 0 ? await auditBullets(gh, input.cv_bullets, scan.repos, scan.subject) : [];
+    const failedReads = gh.calls.slice(auditStart).filter((c) => !c.skipped && c.status !== 200);
+    if (failedReads.length) {
+      scan.partial = true;
+      for (const c of failedReads) {
+        const reason = c.rate_limited ? `API rate limit reached${gh.rate.reset_at ? `; the rate limit resets at ${gh.rate.reset_at}` : ""}` : c.status ? `HTTP ${c.status}` : "no response";
+        const detail = `CV audit: ${c.path}: ${reason}`;
+        if (!scan.partial_reasons.includes(detail)) scan.partial_reasons.push(detail);
+      }
+    }
     for (const b of bullets) {
       decisions.append(makeDecision({ type: "D4_audit", kind: "matcher", source_id: input.target, scope: b.bullet, output: { verdict: b.verdict, repo: b.repo }, confidence: b.matched.length + b.unverifiable.length > 0 ? b.matched.length / (b.matched.length + b.unverifiable.length) : 0, facts: { reason: b.reason, unverifiable: b.unverifiable.map((u) => u.part) } }));
     }
@@ -2148,11 +2318,14 @@ ${section}`;
       if (!a) continue;
       if (uniqFlags.includes("lookalike_without_credit") && a.lookalikes.length > 0 && (a.outcome === "not_author" || a.outcome === "unknown")) {
         const l = a.lookalikes[0];
-        asks.push({ kind: "lookalike", text: `The ${a.counts.human} commits in ${rep.repo} are linked to the account ${l.login} (id ${l.id}${l.created_at ? `, created ${l.created_at.slice(0, 10)}` : ""}), not to ${a.subject.login} (id ${a.subject.id}); that account name is a near-duplicate of yours (${l.why}). No claim was produced for you. Did you mean a different repository?` });
+        const count = a.by_account.find((x) => x.id === l.id).commits;
+        const which = count === a.counts.human ? `The ${count}` : `${count} of ${a.counts.human} human`;
+        asks.push({ kind: "lookalike", text: `${which} commits in ${rep.repo} ${count === 1 && a.counts.human > 1 ? "is" : "are"} linked to the account ${l.login} (id ${l.id}${l.created_at ? `, created ${l.created_at.slice(0, 10)}` : ""}), not to ${a.subject.login} (id ${a.subject.id}); that account name is a near-duplicate of yours (${l.why}). No claim was produced for you. Did you mean a different repository?` });
       }
       if (uniqFlags.includes("unverified_trailer_unresolved") && a.unverified_trailers.length > 0 && a.outcome === "unknown") {
         const t = a.unverified_trailers[0];
-        asks.push({ kind: "unverified_trailer", text: `A commit (${t.sha.slice(0, 7)}) in ${rep.repo} has a Co-authored-by trailer naming "${t.name}" <${t.email}>. This address is not a noreply address with your account id and links to no account${t.account_lookup === "no_account" ? " (an e-mail search returned 0 users)" : ""}, so it is an unverified trailer and gives no credit. Is this contribution really yours? Nothing was published.` });
+        const lookup = t.account_lookup === "no_account" ? " and links to no account (an e-mail search returned 0 users)" : t.account_lookup === "found" ? " (an e-mail search found your account, but the commit supplies no id for this trailer)" : " (the account link could not be verified)";
+        asks.push({ kind: "unverified_trailer", text: `A commit (${t.sha.slice(0, 7)}) in ${rep.repo} has a Co-authored-by trailer naming "${t.name}" <${t.email}>. This address is not a noreply address with your account id${lookup}, so it is an unverified trailer and gives no credit. Is this contribution really yours? Nothing was published.` });
       }
     }
     if (uniqFlags.includes("stale_pr_misattribution") && owner) {
@@ -2355,11 +2528,17 @@ ${section}`;
     const a = rep.authorship;
     const verdict = a.outcome === "not_author" ? "Not author" : a.outcome === "unknown" ? "Authorship unknown" : a.outcome === "co_author" ? "Co-author" : "Author";
     let why;
-    if (a.fork.is_fork) why = `Fork of ${a.fork.parent ?? "an upstream project"} with no commit of this account to credit; inherited history is not counted`;
+    if (a.rule === "D1-no-commit-data") why = a.share_of;
+    else if (a.fork.is_fork) why = `Fork of ${a.fork.parent ?? "an upstream project"} with no commit of this account to credit; inherited history is not counted`;
     else if (a.rule === "D1-empty-repository") why = "Empty repository: no commits, nothing to attribute";
     else {
       why = `${a.counts.subject} of ${a.counts.human} human commits are by this account (matched by account id, never by name)`;
-      if (a.lookalikes.length > 0) why += `; the rest belong to ${a.lookalikes[0].login}, a near-duplicate name, and nothing is credited on a name`;
+      const near = a.lookalikes[0];
+      if (near) {
+        const count = a.by_account.find((x) => x.id === near.id).commits;
+        const which = count === a.counts.human ? "the rest belong" : `${count} of ${a.counts.human} ${count === 1 ? "belongs" : "belong"}`;
+        why += `; ${which} to ${near.login}, a near-duplicate name, and nothing is credited on a name`;
+      }
     }
     return { repo: rep.repo, verdict, why };
   }
@@ -2411,10 +2590,10 @@ ${section}`;
     }));
     const excluded = repos.filter((x) => x.status !== "not_analysed" && x.authorship && x.claims.length === 0).map(excludedFor);
     const notAnalysed = (s?.not_analysed ?? []).map((n) => ({ repo: n.repo, reason: n.reason.replace(/^not analysed:\s*/, "") }));
-    const limitHit = notAnalysed.some((n) => /rate limit/i.test(n.reason)) || !!s?.error && /rate limit/i.test(s.error);
+    const limitHit = r.calls.some((c) => c.rate_limited) || notAnalysed.some((n) => /rate limit/i.test(n.reason)) || !!s?.error && /rate limit/i.test(s.error);
     const atMost = notAnalysed.some((n) => /reads \d+ repositories at most/i.test(n.reason));
     const resets = [...new Set((s?.not_analysed ?? []).map((n) => n.reset_at).filter(Boolean))];
-    const resetHint = resetText(limitHit ? resets[0] ?? s?.rate.reset_at ?? null : null, nowIso);
+    const resetHint = resetText(limitHit ? resets[0] ?? r.rate.reset_at : null, nowIso);
     const nothingRead = !!s?.error || found === 0 && !r.refused;
     let headline = null;
     if (r.partial) {
@@ -2426,6 +2605,7 @@ ${section}`;
     const coverageLine = nothingRead ? "of 0 repositories analysed: nothing was read, so these are not zeros but unknown" : `of ${analysed} ${plural(analysed, "repository", "repositories")} analysed${found > analysed ? ` \xB7 ${found - analysed} not read (unknown, not empty)` : ""}`;
     const notes = repos.filter((x) => x.authorship).map((x) => {
       const a = x.authorship;
+      if (a.rule === "D1-no-commit-data") return { repo: x.repo, lines: [`unknown by ${a.rule}: ${a.share_of}`] };
       const lines = [`${a.outcome}${a.share !== null ? ` (share ${fmtShare(a.share)})` : ""} by ${a.rule}: ${a.counts.subject} of ${a.counts.human} human commits by account id ${a.subject.id}; confidence ${a.confidence}`];
       for (const n of a.notes) lines.push(`Note: ${n}`);
       for (const l of a.lookalikes) lines.push(`Near-duplicate account: ${l.login} (id ${l.id}${l.created_at ? `, created ${l.created_at.slice(0, 10)}` : ""}): ${l.why}`);
@@ -2435,7 +2615,7 @@ ${section}`;
       error: s?.error ?? null,
       refused: r.refused?.reason ?? null,
       counts,
-      counted: !nothingRead,
+      counted: repos.some((r2) => r2.authorship && r2.authorship.rule !== "D1-no-commit-data"),
       analysed,
       found,
       partial: r.partial,
@@ -2760,7 +2940,7 @@ ${section}`;
       const col = $("claims-col");
       clear(col);
       col.append(el("h2", "Claim report"));
-      if (!v.counted) col.append(el("p", "Nothing was read, so there is no report for this input. Read the message above and try again.", "notice"));
+      if (!v.counted) col.append(el("p", v.analysed ? "No commit list could be read, so claim counts are unknown." : "Nothing was read, so there is no report for this input. Read the message above and try again.", "notice"));
       else col.append(el("p", `${v.claims.length} ${v.claims.length === 1 ? "claim" : "claims"} analysed \xB7 ${v.excluded.length} excluded${v.not_analysed.length ? ` \xB7 ${v.not_analysed.length} not read` : ""}`, "muted"));
       if (v.claims.length === 0 && v.counted) col.append(el("p", "No claim in what was read is backed by public evidence for this account.", "notice"));
       for (const c of v.claims) col.append(claimCard(c));

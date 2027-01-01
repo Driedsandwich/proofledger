@@ -45,13 +45,17 @@ export function renderReport(r: RunResult): string {
   for (const rep of s.repos) {
     if (!rep.authorship) continue;
     const a = rep.authorship;
+    if (a.rule === "D1-no-commit-data") {
+      L.push(`  ${rep.repo}: unknown by ${a.rule}; ${a.share_of}`);
+      continue;
+    }
     L.push(`  ${rep.repo}: ${a.outcome} by ${a.rule}; ${a.counts.subject} of ${a.counts.human} human commits by account id ${a.subject.id}${a.counts.bot ? `; ${a.counts.bot} of ${a.counts.seen} commits are bot commits (${a.bot_accounts.map((b) => `${b.login} ${b.commits}`).join(", ")}) and are not credited` : ""}${a.counts.seen !== a.counts.human + a.counts.bot ? "" : ""}`);
     if (a.counts.bot > 0) L.push(`    overall: ${a.counts.subject} of ${a.counts.seen} commits (${a.counts.bot} bot commits shown separately)`);
     if (a.fork.is_fork) L.push(`    FORK of ${a.fork.parent}: inherited upstream history is not counted; ${a.share_of}`);
     for (const n of a.notes) L.push(`    note: ${n}`);
     for (const e of a.excluded.slice(0, 6)) L.push(`    excluded: ${e.sha.slice(0, 7)} by ${e.account_login} (id ${e.account_id}): ${e.reason}`);
     for (const l of a.lookalikes) L.push(`    near-duplicate account: ${l.login} (id ${l.id}${l.created_at ? `, created ${l.created_at.slice(0, 10)}` : ""}): ${l.why}`);
-    for (const t of a.unverified_trailers) L.push(`    unverified trailer in ${t.sha.slice(0, 7)}: ${t.name} <${t.email}> links to no account (${t.account_lookup}); no credit`);
+    for (const t of a.unverified_trailers) L.push(`    unverified trailer in ${t.sha.slice(0, 7)}: ${t.name} <${t.email}> ${t.account_lookup === "no_account" ? "links to no account" : "has no embedded account id"} (${t.account_lookup}); no credit`);
     L.push(`    confidence ${a.confidence}: ${a.confidence_reasons.join("; ")}`);
   }
   if (s.not_analysed.length > 0) {
@@ -105,7 +109,10 @@ export function explainClaim(r: RunResult, claimId: string): string | null {
   if (!c) return null;
   const L: string[] = [`Claim ${c.id}`, ""];
   L.push(...renderClaim(c, r.gate.gate !== "publish_to_draft", ""));
-  const ds = r.decisions.filter((d) => JSON.stringify(d.output).includes(c.id) || (d.type === "D1_authorship" && (d.inputs.facts as any).repo === c.repo) || d.type === "D5_gate");
+  const ds = r.decisions.filter((d) =>
+    (d.type === "D3_strength" && d.output && typeof d.output === "object" && "claim" in d.output && d.output.claim === c.id) ||
+    (d.type === "D1_authorship" && d.inputs.facts.repo === c.repo) || d.type === "D5_gate",
+  );
   L.push("", "Decisions behind it:");
   for (const d of ds) L.push(`  ${d.id} ${d.type} (${d.kind}) -> ${JSON.stringify(d.output)} confidence ${d.confidence}${d.policy_row ? ` policy ${d.policy_row}` : ""}`);
   return L.join("\n") + "\n";

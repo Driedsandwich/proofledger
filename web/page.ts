@@ -332,7 +332,7 @@ export function mount(deps: MountDeps): { run: (action: "scan" | "audit") => Pro
     const col = $("claims-col");
     clear(col);
     col.append(el("h2", "Claim report"));
-    if (!v.counted) col.append(el("p", "Nothing was read, so there is no report for this input. Read the message above and try again.", "notice"));
+    if (!v.counted) col.append(el("p", v.analysed ? "No commit list could be read, so claim counts are unknown." : "Nothing was read, so there is no report for this input. Read the message above and try again.", "notice"));
     else col.append(el("p", `${v.claims.length} ${v.claims.length === 1 ? "claim" : "claims"} analysed · ${v.excluded.length} excluded${v.not_analysed.length ? ` · ${v.not_analysed.length} not read` : ""}`, "muted"));
     if (v.claims.length === 0 && v.counted) col.append(el("p", "No claim in what was read is backed by public evidence for this account.", "notice"));
     for (const c of v.claims) col.append(claimCard(c));
