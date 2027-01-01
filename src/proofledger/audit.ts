@@ -9,6 +9,7 @@
 //   partially_backed some parts have evidence and some do not (the unmatched parts are named)
 //   unbacked         the owner is not the author of anything it describes, or no part has evidence
 import { fileText, type GitHubClient } from "../github/client";
+import { unreadSignals } from "./signals";
 import type { Account, BulletVerdict, Evidence, RepoReport } from "./types";
 
 const AUTHORSHIP_VERBS = new Set(["built", "implemented", "created", "developed", "designed", "wrote", "authored", "engineered", "added", "shipped", "launched", "architected", "coded", "programmed", "founded", "rewrote", "rebuilt", "ported", "refactored", "migrated", "configured", "introduced", "maintained"]);
@@ -149,6 +150,7 @@ async function evaluateOnRepo(gh: GitHubClient, bullet: ReturnType<typeof parseB
   const f = rep.facts!;
   const a = rep.authorship!;
   const view = buildView(rep, subject);
+  const unread = unreadSignals(f);
   const matched: BulletVerdict["matched"] = [];
   const unverifiable: BulletVerdict["unverifiable"] = [];
   const mineCommits = a.subject_commits.length > 0 ? a.subject_commits : a.trailer_commits;
@@ -182,13 +184,13 @@ async function evaluateOnRepo(gh: GitHubClient, bullet: ReturnType<typeof parseB
         content++;
         const key = Object.keys(f.languages).find((k) => k.toLowerCase() === p.text.toLowerCase());
         if (key) matched.push({ part: p.text, kind: "language", evidence: [ev("language", `${key}: ${f.languages[key]!.toLocaleString("en-US")} bytes`, f.html_url)], note: "language bytes are context; the commits above are the authorship evidence" });
-        else unverifiable.push({ part: p.text, kind: p.kind, reason: `${p.text} is not among the languages GitHub reports for ${f.full_name}` });
+        else unverifiable.push({ part: p.text, kind: p.kind, reason: f.gaps.some((g) => g.endpoint === "/languages") ? "the language list could not be read" : `${p.text} is not among the languages GitHub reports for ${f.full_name}` });
         break;
       }
       case "tests":
         content++;
         if (f.tests.present) matched.push({ part: p.text, kind: "tests", evidence: f.tests.paths.slice(0, 4).map((t) => ev("tests", t, `${f.html_url}/blob/${f.default_branch}/${t}`, t)) });
-        else unverifiable.push({ part: p.text, kind: p.kind, reason: "no tests were found in the repository" });
+        else unverifiable.push({ part: p.text, kind: p.kind, reason: unread.tests ? "the test locations could not be read in full" : "no tests were found in the repository" });
         break;
       case "ci":
         content++;
@@ -196,7 +198,7 @@ async function evaluateOnRepo(gh: GitHubClient, bullet: ReturnType<typeof parseB
           const e = f.ci.workflows.slice(0, 2).map((w) => ev("workflow", w, `${f.html_url}/blob/${f.default_branch}/${w}`, w));
           if (f.ci.latest) e.push(ev("ci_run", `CI run ${f.ci.latest.id} (${f.ci.latest.conclusion})`, f.ci.latest.url, String(f.ci.latest.id)));
           matched.push({ part: p.text, kind: "ci", evidence: e });
-        } else unverifiable.push({ part: p.text, kind: p.kind, reason: "no CI workflow was found in the repository" });
+        } else unverifiable.push({ part: p.text, kind: p.kind, reason: unread.workflows ? "the workflow list could not be read" : "no CI workflow was found in the repository" });
         break;
       case "ci_runs_tests":
       case "ci_trigger": {
@@ -208,7 +210,7 @@ async function evaluateOnRepo(gh: GitHubClient, bullet: ReturnType<typeof parseB
           text = r.status === 200 ? fileText(r) : null;
         }
         if (!wf || text === null) {
-          unverifiable.push({ part: p.text, kind: p.kind, reason: wf ? `the workflow file ${wf} could not be read` : "no CI workflow was found" });
+          unverifiable.push({ part: p.text, kind: p.kind, reason: wf ? `the workflow file ${wf} could not be read` : unread.workflows ? "the workflow list could not be read" : "no CI workflow was found" });
         } else {
           const ok = p.kind === "ci_runs_tests" ? /\btest/i.test(text) : /\bpush\b/i.test(text.split(/\n(?=jobs:)/)[0] ?? text);
           if (ok) matched.push({ part: p.text, kind: p.kind, evidence: [ev("workflow", wf, `${f.html_url}/blob/${f.default_branch}/${wf}`, wf)], note: p.kind === "ci_runs_tests" ? "the workflow file runs a test command" : "the workflow file is triggered on push" });
@@ -220,7 +222,7 @@ async function evaluateOnRepo(gh: GitHubClient, bullet: ReturnType<typeof parseB
         content++;
         const rel = f.releases.filter((r) => !r.draft && r.author_id === subject.id);
         if (rel.length > 0) matched.push({ part: p.text, kind: "release", evidence: rel.slice(0, 3).map((r) => ev("release", `release ${r.tag}`, r.url, r.tag)) });
-        else unverifiable.push({ part: p.text, kind: p.kind, reason: "no published release by the owner was found" });
+        else unverifiable.push({ part: p.text, kind: p.kind, reason: unread.releases ? "the release list could not be read" : "no published release by the owner was found" });
         break;
       }
       case "metric": {

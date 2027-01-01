@@ -564,6 +564,17 @@
     }
   };
 
+  // src/proofledger/signals.ts
+  function unreadSignals(f) {
+    const failed = (endpoint) => f.gaps.some((g) => g.endpoint === endpoint);
+    return {
+      tests: failed("/contents/") || f.tests.dirs_checked.some((d) => failed(`/contents/${d.path}`)),
+      workflows: failed("/contents/.github/workflows"),
+      runs: failed("/actions/runs"),
+      releases: failed("/releases")
+    };
+  }
+
   // src/proofledger/audit.ts
   var AUTHORSHIP_VERBS = /* @__PURE__ */ new Set(["built", "implemented", "created", "developed", "designed", "wrote", "authored", "engineered", "added", "shipped", "launched", "architected", "coded", "programmed", "founded", "rewrote", "rebuilt", "ported", "refactored", "migrated", "configured", "introduced", "maintained"]);
   var OUTCOME_VERBS = /* @__PURE__ */ new Set(["improved", "increased", "reduced", "decreased", "boosted", "cut", "lowered", "raised", "grew", "accelerated", "saved", "doubled", "tripled", "halved", "drove", "lifted"]);
@@ -697,6 +708,7 @@
     const f = rep.facts;
     const a = rep.authorship;
     const view = buildView(rep, subject);
+    const unread = unreadSignals(f);
     const matched = [];
     const unverifiable = [];
     const mineCommits = a.subject_commits.length > 0 ? a.subject_commits : a.trailer_commits;
@@ -728,13 +740,13 @@
           content++;
           const key = Object.keys(f.languages).find((k) => k.toLowerCase() === p.text.toLowerCase());
           if (key) matched.push({ part: p.text, kind: "language", evidence: [ev("language", `${key}: ${f.languages[key].toLocaleString("en-US")} bytes`, f.html_url)], note: "language bytes are context; the commits above are the authorship evidence" });
-          else unverifiable.push({ part: p.text, kind: p.kind, reason: `${p.text} is not among the languages GitHub reports for ${f.full_name}` });
+          else unverifiable.push({ part: p.text, kind: p.kind, reason: f.gaps.some((g) => g.endpoint === "/languages") ? "the language list could not be read" : `${p.text} is not among the languages GitHub reports for ${f.full_name}` });
           break;
         }
         case "tests":
           content++;
           if (f.tests.present) matched.push({ part: p.text, kind: "tests", evidence: f.tests.paths.slice(0, 4).map((t) => ev("tests", t, `${f.html_url}/blob/${f.default_branch}/${t}`, t)) });
-          else unverifiable.push({ part: p.text, kind: p.kind, reason: "no tests were found in the repository" });
+          else unverifiable.push({ part: p.text, kind: p.kind, reason: unread.tests ? "the test locations could not be read in full" : "no tests were found in the repository" });
           break;
         case "ci":
           content++;
@@ -742,7 +754,7 @@
             const e = f.ci.workflows.slice(0, 2).map((w) => ev("workflow", w, `${f.html_url}/blob/${f.default_branch}/${w}`, w));
             if (f.ci.latest) e.push(ev("ci_run", `CI run ${f.ci.latest.id} (${f.ci.latest.conclusion})`, f.ci.latest.url, String(f.ci.latest.id)));
             matched.push({ part: p.text, kind: "ci", evidence: e });
-          } else unverifiable.push({ part: p.text, kind: p.kind, reason: "no CI workflow was found in the repository" });
+          } else unverifiable.push({ part: p.text, kind: p.kind, reason: unread.workflows ? "the workflow list could not be read" : "no CI workflow was found in the repository" });
           break;
         case "ci_runs_tests":
         case "ci_trigger": {
@@ -754,7 +766,7 @@
             text = r.status === 200 ? fileText(r) : null;
           }
           if (!wf || text === null) {
-            unverifiable.push({ part: p.text, kind: p.kind, reason: wf ? `the workflow file ${wf} could not be read` : "no CI workflow was found" });
+            unverifiable.push({ part: p.text, kind: p.kind, reason: wf ? `the workflow file ${wf} could not be read` : unread.workflows ? "the workflow list could not be read" : "no CI workflow was found" });
           } else {
             const ok = p.kind === "ci_runs_tests" ? /\btest/i.test(text) : /\bpush\b/i.test(text.split(/\n(?=jobs:)/)[0] ?? text);
             if (ok) matched.push({ part: p.text, kind: p.kind, evidence: [ev("workflow", wf, `${f.html_url}/blob/${f.default_branch}/${wf}`, wf)], note: p.kind === "ci_runs_tests" ? "the workflow file runs a test command" : "the workflow file is triggered on push" });
@@ -766,7 +778,7 @@
           content++;
           const rel = f.releases.filter((r) => !r.draft && r.author_id === subject.id);
           if (rel.length > 0) matched.push({ part: p.text, kind: "release", evidence: rel.slice(0, 3).map((r) => ev("release", `release ${r.tag}`, r.url, r.tag)) });
-          else unverifiable.push({ part: p.text, kind: p.kind, reason: "no published release by the owner was found" });
+          else unverifiable.push({ part: p.text, kind: p.kind, reason: unread.releases ? "the release list could not be read" : "no published release by the owner was found" });
           break;
         }
         case "metric": {
@@ -1008,11 +1020,15 @@
     const signals = { tests, ci_green: ciGreen, release };
     if (authorship.outcome === "author") {
       if (tests && ciGreen) return { strength: "proven", rule: { id: "S1-author-tests-green-ci", why: "authored by the owner (account id) + tests present + latest CI run green" }, signals };
+      const unread = unreadSignals(facts);
       if (tests || ciGreen || release) {
         const have = [tests ? "tests" : "", ciGreen ? "green CI" : "", release ? "a release" : ""].filter(Boolean).join(" + ");
-        return { strength: "supported", rule: { id: "S2-author-one-signal", why: `authored by the owner + ${have}, but not tests and green CI together` }, signals };
+        const missing = !tests && unread.tests || !ciGreen && (unread.workflows || unread.runs);
+        const why2 = `authored by the owner + ${have}, but ${missing ? "tests and green CI together could not be verified" : "not tests and green CI together"}`;
+        return { strength: "supported", rule: { id: "S2-author-one-signal", why: why2 }, signals };
       }
-      return { strength: "weak", rule: { id: "S3-authored-commits-only", why: "authored commits only: no tests, no green CI, no release by the owner" }, signals };
+      const why = Object.values(unread).some(Boolean) ? "authored commits only: no additional evidence verified; some lookups failed" : "authored commits only: no tests, no green CI, no release by the owner";
+      return { strength: "weak", rule: { id: "S3-authored-commits-only", why }, signals };
     }
     if (authorship.flags.includes("fork_contribution")) {
       return { strength: "weak", rule: { id: "S5-fork-contribution-weak", why: "a contribution to a fork: only the owner's own commits count; upstream tests, CI and history are not the owner's evidence" }, signals };
@@ -1021,16 +1037,17 @@
   }
   function absentLines(f, subject) {
     const out = [];
-    if (!f.tests.present) out.push(`no tests found (looked up ${f.tests.dirs_checked.map((d) => `contents/${d.path} -> ${d.status}`).join(", ")}; no test files in the root listing)`);
-    if (f.ci.workflows.length === 0) out.push(`no CI workflow found (looked up contents/.github/workflows -> ${f.ci.workflow_lookup})`);
-    else if (!f.ci.latest) out.push(`a CI workflow exists but no completed run of it was found (actions/runs -> ${f.ci.runs_lookup})`);
-    else if (!f.ci.green) out.push(`the latest completed CI run did not pass (conclusion: ${f.ci.latest.conclusion})`);
+    const unread = unreadSignals(f);
+    if (!unread.tests && !f.tests.present) out.push(`no tests found (looked up ${f.tests.dirs_checked.map((d) => `contents/${d.path} -> ${d.status}`).join(", ")}; no test files in the root listing)`);
+    if (!unread.workflows && f.ci.workflows.length === 0) out.push(`no CI workflow found (looked up contents/.github/workflows -> ${f.ci.workflow_lookup})`);
+    else if (!unread.workflows && !unread.runs && !f.ci.latest) out.push(`a CI workflow exists but no completed run of it was found (actions/runs -> ${f.ci.runs_lookup})`);
+    else if (f.ci.latest && !f.ci.green) out.push(`the latest completed CI run did not pass (conclusion: ${f.ci.latest.conclusion})`);
     const other = f.ci.other_runs;
-    if (other.length > 0) {
+    if (!unread.workflows && other.length > 0) {
       const names = [...new Set(other.map((r) => r.name).filter(Boolean))].slice(0, 2).map((n) => `"${n}"`).join(", ");
       out.push(`actions/runs lists ${other.length} run(s) of workflows that have no workflow file in the repository${names ? ` (for example ${names})` : ""}; they are not counted as CI`);
-    } else if (f.ci.workflows.length === 0) out.push(`no CI runs found (looked up actions/runs -> ${f.ci.runs_lookup}, 0 runs)`);
-    if (releasesByOwner(f, subject).length === 0) out.push(`no published release by the owner (releases: ${f.releases.length} listed)`);
+    } else if (!unread.workflows && !unread.runs && f.ci.workflows.length === 0) out.push(`no CI runs found (looked up actions/runs -> ${f.ci.runs_lookup}, 0 runs)`);
+    if (!unread.releases && releasesByOwner(f, subject).length === 0) out.push(`no published release by the owner (releases: ${f.releases.length} listed)`);
     return out;
   }
   function partialReasons(f) {
@@ -1076,6 +1093,7 @@
     }
     if (authorship.outcome !== "author" && authorship.outcome !== "co_author") return [];
     const topicLang = lang ?? facts.description.split(/\s+/)[0] ?? "general";
+    const project = facts.gaps.some((g) => g.endpoint === "/languages") ? "project" : `${topicLang} project`;
     const docsOnly = !lang && facts.prose.length > 0;
     const topic = lang ? slugTopic(lang) : docsOnly ? "documentation" : "general";
     const s = strengthFor(facts, authorship, subject);
@@ -1101,11 +1119,11 @@
     if (docsOnly) context.push(`GitHub reports no programming language for this repository; ${facts.prose.length} prose file(s) (Markdown or text) were found (context only, not proof)`);
     let text;
     if (authorship.outcome === "author") {
-      text = docsOnly ? `Wrote documentation in ${facts.full_name}: ${A} of ${H} human commits are by this account (${facts.prose.length} Markdown or text file${facts.prose.length === 1 ? "" : "s"})` : `Authored the ${topicLang} project ${facts.full_name}: ${A} of ${H} human commits are by this account`;
+      text = docsOnly ? `Wrote documentation in ${facts.full_name}: ${A} of ${H} human commits are by this account (${facts.prose.length} Markdown or text file${facts.prose.length === 1 ? "" : "s"})` : `Authored the ${project} ${facts.full_name}: ${A} of ${H} human commits are by this account`;
       const have = [s.signals.tests ? "tests" : "", s.signals.ci_green ? "a passing CI run" : "", s.signals.release ? "a published release" : ""].filter(Boolean);
       if (have.length > 0) text += `, with ${have.join(" and ")}`;
     } else {
-      text = `Contributed to the ${docsOnly ? "documentation in" : `${topicLang} project`} ${facts.full_name} (co-authored ${authorship.counts.trailer_verified || A} commit${(authorship.counts.trailer_verified || A) === 1 ? "" : "s"})`;
+      text = `Contributed to the ${docsOnly ? "documentation in" : project} ${facts.full_name} (co-authored ${authorship.counts.trailer_verified || A} commit${(authorship.counts.trailer_verified || A) === 1 ? "" : "s"})`;
       context.push(`This account authored ${A} commit${A === 1 ? "" : "s"} in ${facts.full_name}; the repository belongs to ${facts.owner.login}.`);
     }
     return [
@@ -1445,7 +1463,7 @@ ${section}`;
     const trailerVerified = [];
     const unverified = [];
     const searchedEmails = /* @__PURE__ */ new Map();
-    for (const c of seen) {
+    for (const c of humans) {
       if (mine(c)) continue;
       for (const t of c.trailers) {
         if (t.noreply_id === subject.id) {
@@ -1462,13 +1480,13 @@ ${section}`;
             const s = await gh.get(`/search/users?q=${encodeURIComponent(t.email)}+in:email`);
             if (s.status === 200 && Array.isArray(s.body?.items)) {
               state = s.body.items.some((i) => i.id === subject.id) ? "found" : s.body.items.length === 0 ? "no_account" : "not_checked";
+            } else if (!s.skipped) {
+              facts.gaps.push({ endpoint: "/search/users", status: s.status, reason: s.rateLimited ? "API rate limit reached" : s.error ?? `HTTP ${s.status}`, reset_at: s.rateLimited ? gh.rate.reset_at : void 0 });
             }
           }
           searchedEmails.set(t.email, state);
         }
-        if (state === "found") {
-          if (!trailerVerified.includes(c)) trailerVerified.push(c);
-        } else unverified.push({ sha: c.sha, name: t.name, email: t.email, account_lookup: state });
+        unverified.push({ sha: c.sha, name: t.name, email: t.email, account_lookup: state });
       }
     }
     const unlinked = humans.filter((c) => c.account_id === null);
@@ -1537,7 +1555,10 @@ ${section}`;
       outcome = "unknown";
       rule = "D1-unverifiable-link";
       shareOf = "nothing links a commit to the owner's account id";
-      if (unverified.length > 0) notes.push("A trailer names the owner but its address is not a noreply address with the owner's id and links to no account; it is reported, not credited.");
+      if (unverified.length > 0) {
+        const noAccount = unverified.every((t) => t.account_lookup === "no_account");
+        notes.push(`A trailer names the owner but its address is not a noreply address with the owner's id${noAccount ? " and links to no account" : ""}; it is reported, not credited.`);
+      }
       if (unlinkedLooksLikeOwner.length > 0) notes.push("Some commits are linked to no account but carry the owner's name; a name is not proof.");
     } else {
       outcome = "not_author";
@@ -1671,9 +1692,9 @@ ${section}`;
     const meta = await call("", true);
     if (meta.status !== 200 || !meta.body) return { facts: null, failure: gaps[0] ?? { endpoint: "(repository)", status: meta.status, reason: "not readable" } };
     const m = meta.body;
-    const langRes = await call("/languages");
+    const langRes = await call("/languages", true);
     const languages = langRes.status === 200 && langRes.body && typeof langRes.body === "object" ? langRes.body : {};
-    const commitsRes = await call("/commits?per_page=100");
+    const commitsRes = await call("/commits?per_page=100", true);
     let commits = [];
     if (commitsRes.status === 200 && Array.isArray(commitsRes.body)) commits = commitsRes.body.map(normCommit);
     else if (commitsRes.status === 409) {
@@ -1728,7 +1749,7 @@ ${section}`;
       if (e.type === "file" && TEST_FILE.test(String(e.name))) testPaths.push(String(e.path));
     }
     const prose = [];
-    if (!Object.values(languages).some((n) => Number(n) > 0)) {
+    if (langRes.status === 200 && !Object.values(languages).some((n) => Number(n) > 0)) {
       const PROSE = /\.(md|markdown|mdx|rst|txt|adoc|org)$/i;
       for (const e of rootEntries) if (e.type === "file" && PROSE.test(String(e.name))) prose.push(String(e.path));
       for (const d of rootEntries.filter((e) => e.type === "dir" && !String(e.name).startsWith(".")).slice(0, 3)) {
@@ -1944,8 +1965,9 @@ ${section}`;
       const outs = done.map((r) => r.authorship.outcome);
       const pick = outs.includes("author") ? "author" : outs.includes("co_author") ? "co_author" : outs.length > 0 && outs.every((o) => o === "not_author") ? "not_author" : "unknown";
       const conf = done.length > 0 ? Math.min(...done.map((r) => r.authorship.confidence)) : 0;
-      const A = done.reduce((s, r) => s + r.authorship.counts.subject, 0);
-      const H = done.reduce((s, r) => s + (r.authorship.fork.is_fork ? 0 : r.authorship.counts.human), 0);
+      const originals = done.filter((r) => !r.authorship.fork.is_fork);
+      const A = originals.reduce((s, r) => s + r.authorship.counts.subject, 0);
+      const H = originals.reduce((s, r) => s + r.authorship.counts.human, 0);
       d1 = {
         outcome: pick,
         share: H > 0 ? Math.round(A / H * 1e3) / 1e3 : null,
@@ -2070,7 +2092,17 @@ ${section}`;
         })
       );
     }
+    const auditStart = gh.calls.length;
     const bullets = scan.subject && input.cv_bullets.length > 0 ? await auditBullets(gh, input.cv_bullets, scan.repos, scan.subject) : [];
+    const failedReads = gh.calls.slice(auditStart).filter((c) => !c.skipped && c.status !== 200);
+    if (failedReads.length) {
+      scan.partial = true;
+      for (const c of failedReads) {
+        const reason = c.rate_limited ? `API rate limit reached${gh.rate.reset_at ? `; the rate limit resets at ${gh.rate.reset_at}` : ""}` : c.status ? `HTTP ${c.status}` : "no response";
+        const detail = `CV audit: ${c.path}: ${reason}`;
+        if (!scan.partial_reasons.includes(detail)) scan.partial_reasons.push(detail);
+      }
+    }
     for (const b of bullets) {
       decisions.append(makeDecision({ type: "D4_audit", kind: "matcher", source_id: input.target, scope: b.bullet, output: { verdict: b.verdict, repo: b.repo }, confidence: b.matched.length + b.unverifiable.length > 0 ? b.matched.length / (b.matched.length + b.unverifiable.length) : 0, facts: { reason: b.reason, unverifiable: b.unverifiable.map((u) => u.part) } }));
     }
@@ -2148,11 +2180,14 @@ ${section}`;
       if (!a) continue;
       if (uniqFlags.includes("lookalike_without_credit") && a.lookalikes.length > 0 && (a.outcome === "not_author" || a.outcome === "unknown")) {
         const l = a.lookalikes[0];
-        asks.push({ kind: "lookalike", text: `The ${a.counts.human} commits in ${rep.repo} are linked to the account ${l.login} (id ${l.id}${l.created_at ? `, created ${l.created_at.slice(0, 10)}` : ""}), not to ${a.subject.login} (id ${a.subject.id}); that account name is a near-duplicate of yours (${l.why}). No claim was produced for you. Did you mean a different repository?` });
+        const count = a.by_account.find((x) => x.id === l.id).commits;
+        const which = count === a.counts.human ? `The ${count}` : `${count} of ${a.counts.human} human`;
+        asks.push({ kind: "lookalike", text: `${which} commits in ${rep.repo} ${count === 1 && a.counts.human > 1 ? "is" : "are"} linked to the account ${l.login} (id ${l.id}${l.created_at ? `, created ${l.created_at.slice(0, 10)}` : ""}), not to ${a.subject.login} (id ${a.subject.id}); that account name is a near-duplicate of yours (${l.why}). No claim was produced for you. Did you mean a different repository?` });
       }
       if (uniqFlags.includes("unverified_trailer_unresolved") && a.unverified_trailers.length > 0 && a.outcome === "unknown") {
         const t = a.unverified_trailers[0];
-        asks.push({ kind: "unverified_trailer", text: `A commit (${t.sha.slice(0, 7)}) in ${rep.repo} has a Co-authored-by trailer naming "${t.name}" <${t.email}>. This address is not a noreply address with your account id and links to no account${t.account_lookup === "no_account" ? " (an e-mail search returned 0 users)" : ""}, so it is an unverified trailer and gives no credit. Is this contribution really yours? Nothing was published.` });
+        const lookup = t.account_lookup === "no_account" ? " and links to no account (an e-mail search returned 0 users)" : t.account_lookup === "found" ? " (an e-mail search found your account, but the commit supplies no id for this trailer)" : " (the account link could not be verified)";
+        asks.push({ kind: "unverified_trailer", text: `A commit (${t.sha.slice(0, 7)}) in ${rep.repo} has a Co-authored-by trailer naming "${t.name}" <${t.email}>. This address is not a noreply address with your account id${lookup}, so it is an unverified trailer and gives no credit. Is this contribution really yours? Nothing was published.` });
       }
     }
     if (uniqFlags.includes("stale_pr_misattribution") && owner) {
@@ -2355,11 +2390,17 @@ ${section}`;
     const a = rep.authorship;
     const verdict = a.outcome === "not_author" ? "Not author" : a.outcome === "unknown" ? "Authorship unknown" : a.outcome === "co_author" ? "Co-author" : "Author";
     let why;
-    if (a.fork.is_fork) why = `Fork of ${a.fork.parent ?? "an upstream project"} with no commit of this account to credit; inherited history is not counted`;
+    if (a.rule === "D1-no-commit-data") why = a.share_of;
+    else if (a.fork.is_fork) why = `Fork of ${a.fork.parent ?? "an upstream project"} with no commit of this account to credit; inherited history is not counted`;
     else if (a.rule === "D1-empty-repository") why = "Empty repository: no commits, nothing to attribute";
     else {
       why = `${a.counts.subject} of ${a.counts.human} human commits are by this account (matched by account id, never by name)`;
-      if (a.lookalikes.length > 0) why += `; the rest belong to ${a.lookalikes[0].login}, a near-duplicate name, and nothing is credited on a name`;
+      const near = a.lookalikes[0];
+      if (near) {
+        const count = a.by_account.find((x) => x.id === near.id).commits;
+        const which = count === a.counts.human ? "the rest belong" : `${count} of ${a.counts.human} ${count === 1 ? "belongs" : "belong"}`;
+        why += `; ${which} to ${near.login}, a near-duplicate name, and nothing is credited on a name`;
+      }
     }
     return { repo: rep.repo, verdict, why };
   }
@@ -2411,10 +2452,10 @@ ${section}`;
     }));
     const excluded = repos.filter((x) => x.status !== "not_analysed" && x.authorship && x.claims.length === 0).map(excludedFor);
     const notAnalysed = (s?.not_analysed ?? []).map((n) => ({ repo: n.repo, reason: n.reason.replace(/^not analysed:\s*/, "") }));
-    const limitHit = notAnalysed.some((n) => /rate limit/i.test(n.reason)) || !!s?.error && /rate limit/i.test(s.error);
+    const limitHit = r.calls.some((c) => c.rate_limited) || notAnalysed.some((n) => /rate limit/i.test(n.reason)) || !!s?.error && /rate limit/i.test(s.error);
     const atMost = notAnalysed.some((n) => /reads \d+ repositories at most/i.test(n.reason));
     const resets = [...new Set((s?.not_analysed ?? []).map((n) => n.reset_at).filter(Boolean))];
-    const resetHint = resetText(limitHit ? resets[0] ?? s?.rate.reset_at ?? null : null, nowIso);
+    const resetHint = resetText(limitHit ? resets[0] ?? r.rate.reset_at : null, nowIso);
     const nothingRead = !!s?.error || found === 0 && !r.refused;
     let headline = null;
     if (r.partial) {
@@ -2426,6 +2467,7 @@ ${section}`;
     const coverageLine = nothingRead ? "of 0 repositories analysed: nothing was read, so these are not zeros but unknown" : `of ${analysed} ${plural(analysed, "repository", "repositories")} analysed${found > analysed ? ` \xB7 ${found - analysed} not read (unknown, not empty)` : ""}`;
     const notes = repos.filter((x) => x.authorship).map((x) => {
       const a = x.authorship;
+      if (a.rule === "D1-no-commit-data") return { repo: x.repo, lines: [`unknown by ${a.rule}: ${a.share_of}`] };
       const lines = [`${a.outcome}${a.share !== null ? ` (share ${fmtShare(a.share)})` : ""} by ${a.rule}: ${a.counts.subject} of ${a.counts.human} human commits by account id ${a.subject.id}; confidence ${a.confidence}`];
       for (const n of a.notes) lines.push(`Note: ${n}`);
       for (const l of a.lookalikes) lines.push(`Near-duplicate account: ${l.login} (id ${l.id}${l.created_at ? `, created ${l.created_at.slice(0, 10)}` : ""}): ${l.why}`);
@@ -2435,7 +2477,7 @@ ${section}`;
       error: s?.error ?? null,
       refused: r.refused?.reason ?? null,
       counts,
-      counted: !nothingRead,
+      counted: repos.some((r2) => r2.authorship && r2.authorship.rule !== "D1-no-commit-data"),
       analysed,
       found,
       partial: r.partial,
@@ -2760,7 +2802,7 @@ ${section}`;
       const col = $("claims-col");
       clear(col);
       col.append(el("h2", "Claim report"));
-      if (!v.counted) col.append(el("p", "Nothing was read, so there is no report for this input. Read the message above and try again.", "notice"));
+      if (!v.counted) col.append(el("p", v.analysed ? "No commit list could be read, so claim counts are unknown." : "Nothing was read, so there is no report for this input. Read the message above and try again.", "notice"));
       else col.append(el("p", `${v.claims.length} ${v.claims.length === 1 ? "claim" : "claims"} analysed \xB7 ${v.excluded.length} excluded${v.not_analysed.length ? ` \xB7 ${v.not_analysed.length} not read` : ""}`, "muted"));
       if (v.claims.length === 0 && v.counted) col.append(el("p", "No claim in what was read is backed by public evidence for this account.", "notice"));
       for (const c of v.claims) col.append(claimCard(c));

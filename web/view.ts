@@ -148,11 +148,17 @@ function excludedFor(rep: RepoReport): ExcludedView {
   const a = rep.authorship!;
   const verdict = a.outcome === "not_author" ? "Not author" : a.outcome === "unknown" ? "Authorship unknown" : a.outcome === "co_author" ? "Co-author" : "Author";
   let why: string;
-  if (a.fork.is_fork) why = `Fork of ${a.fork.parent ?? "an upstream project"} with no commit of this account to credit; inherited history is not counted`;
+  if (a.rule === "D1-no-commit-data") why = a.share_of;
+  else if (a.fork.is_fork) why = `Fork of ${a.fork.parent ?? "an upstream project"} with no commit of this account to credit; inherited history is not counted`;
   else if (a.rule === "D1-empty-repository") why = "Empty repository: no commits, nothing to attribute";
   else {
     why = `${a.counts.subject} of ${a.counts.human} human commits are by this account (matched by account id, never by name)`;
-    if (a.lookalikes.length > 0) why += `; the rest belong to ${a.lookalikes[0]!.login}, a near-duplicate name, and nothing is credited on a name`;
+    const near = a.lookalikes[0];
+    if (near) {
+      const count = a.by_account.find((x) => x.id === near.id)!.commits;
+      const which = count === a.counts.human ? "the rest belong" : `${count} of ${a.counts.human} ${count === 1 ? "belongs" : "belong"}`;
+      why += `; ${which} to ${near.login}, a near-duplicate name, and nothing is credited on a name`;
+    }
   }
   return { repo: rep.repo, verdict, why };
 }
@@ -211,10 +217,10 @@ export function buildView(r: RunResult): View {
   const notAnalysed: NotAnalysedView[] = (s?.not_analysed ?? []).map((n) => ({ repo: n.repo, reason: n.reason.replace(/^not analysed:\s*/, "") }));
 
   // why a result is partial, in one line: the cause that applies to the repositories that were not read
-  const limitHit = notAnalysed.some((n) => /rate limit/i.test(n.reason)) || (!!s?.error && /rate limit/i.test(s.error));
+  const limitHit = r.calls.some((c) => c.rate_limited) || notAnalysed.some((n) => /rate limit/i.test(n.reason)) || (!!s?.error && /rate limit/i.test(s.error));
   const atMost = notAnalysed.some((n) => /reads \d+ repositories at most/i.test(n.reason));
   const resets = [...new Set((s?.not_analysed ?? []).map((n) => n.reset_at).filter(Boolean) as string[])];
-  const resetHint = resetText(limitHit ? resets[0] ?? s?.rate.reset_at ?? null : null, nowIso);
+  const resetHint = resetText(limitHit ? resets[0] ?? r.rate.reset_at : null, nowIso);
   const nothingRead = !!s?.error || (found === 0 && !r.refused);
   let headline: string | null = null;
   if (r.partial) {
@@ -243,6 +249,7 @@ export function buildView(r: RunResult): View {
     .filter((x) => x.authorship)
     .map((x) => {
       const a = x.authorship!;
+      if (a.rule === "D1-no-commit-data") return { repo: x.repo, lines: [`unknown by ${a.rule}: ${a.share_of}`] };
       const lines = [`${a.outcome}${a.share !== null ? ` (share ${fmtShare(a.share)})` : ""} by ${a.rule}: ${a.counts.subject} of ${a.counts.human} human commits by account id ${a.subject.id}; confidence ${a.confidence}`];
       for (const n of a.notes) lines.push(`Note: ${n}`);
       for (const l of a.lookalikes) lines.push(`Near-duplicate account: ${l.login} (id ${l.id}${l.created_at ? `, created ${l.created_at.slice(0, 10)}` : ""}): ${l.why}`);
@@ -253,7 +260,7 @@ export function buildView(r: RunResult): View {
     error: s?.error ?? null,
     refused: r.refused?.reason ?? null,
     counts,
-    counted: !nothingRead,
+    counted: repos.some((r) => r.authorship && r.authorship.rule !== "D1-no-commit-data"),
     analysed,
     found,
     partial: r.partial,

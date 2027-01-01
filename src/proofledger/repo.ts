@@ -66,10 +66,10 @@ export async function fetchRepoFacts(
   if (meta.status !== 200 || !meta.body) return { facts: null, failure: gaps[0] ?? { endpoint: "(repository)", status: meta.status, reason: "not readable" } };
   const m = meta.body;
 
-  const langRes = await call("/languages");
+  const langRes = await call("/languages", true);
   const languages: Record<string, number> = langRes.status === 200 && langRes.body && typeof langRes.body === "object" ? langRes.body : {};
 
-  const commitsRes = await call("/commits?per_page=100");
+  const commitsRes = await call("/commits?per_page=100", true);
   let commits: CommitInfo[] = [];
   if (commitsRes.status === 200 && Array.isArray(commitsRes.body)) commits = commitsRes.body.map(normCommit);
   else if (commitsRes.status === 409) {
@@ -126,7 +126,7 @@ export async function fetchRepoFacts(
 
   // no code language at all: look for prose files (a notes or documentation repository), root plus up to 3 directories
   const prose: string[] = [];
-  if (!Object.values(languages).some((n) => Number(n) > 0)) {
+  if (langRes.status === 200 && !Object.values(languages).some((n) => Number(n) > 0)) {
     const PROSE = /\.(md|markdown|mdx|rst|txt|adoc|org)$/i;
     for (const e of rootEntries) if (e.type === "file" && PROSE.test(String(e.name))) prose.push(String(e.path));
     for (const d of rootEntries.filter((e) => e.type === "dir" && !String(e.name).startsWith(".")).slice(0, 3)) {
