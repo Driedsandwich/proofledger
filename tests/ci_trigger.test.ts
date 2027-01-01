@@ -99,6 +99,9 @@ test("every kind of filter keeps 'every' from being backed", async () => {
     "on:\n  push:\n    paths-ignore:\n      - docs/**",
     "on:\n  push:\n    tags: ['v*']",
     "on:\n  push: { branches: [main] }",
+    'on:\n  push: { "branches": [main] }',
+    'on:\n  push:\n    "branches": [main]',
+    "on:\n  push:\n    <<: *filters",
     "on: { push: { branches: [main] } }",
   ])
     await refuses(wf(on), PUSH);

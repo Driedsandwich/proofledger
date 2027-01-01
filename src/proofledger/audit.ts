@@ -110,13 +110,16 @@ function readTriggers(yaml: string): Map<string, string[]> | null {
       filters = [];
       filterIndent = 0;
       events.set(unquote(m[1] ?? m[2]!), filters);
-      if (value.startsWith("{")) filters.push(...[...value.matchAll(/([\w-]+)\s*:/g)].map((x) => x[1]!));
+      if (value.startsWith("{")) filters.push(...[...value.matchAll(/([\w-]+)["']?\s*:/g)].map((x) => x[1]!));
       else if (value && !/^(?:~|null)$/i.test(value)) return null;
       continue;
     }
     if (!filters || indentOf(line) < indent) return null;
     filterIndent ||= indentOf(line);
-    const key = indentOf(line) === filterIndent ? /^([\w-]+)\s*:(.*)$/.exec(body) : null;
+    const atKey = indentOf(line) === filterIndent;
+    const key = atKey ? /^["']?([\w-]+)["']?\s*:(.*)$/.exec(body) : null;
+    // a setting written in a way that is not read here must not pass for "no filter"
+    if (atKey && !key && !/^[-\]]/.test(body)) return null;
     if (key) {
       closeTypes();
       if (key[1] === "types" && events.has("pull_request") && events.get("pull_request") === filters) types = key[2]!.split(/[\[\],\s"']+/).filter(Boolean);
