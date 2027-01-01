@@ -227,6 +227,42 @@ export function parseBullet(raw: string): { verb: string; text: string; parts: P
   return { verb, text, parts };
 }
 
+// Which names are measurement material. A whole word is needed ("loader.py", "profile.py" and "load/" prove nothing);
+// "perf", "performance", "profiling" and "stress" count as a folder name only, not as a module of that name.
+const MEASURE_NAME = /(^| )(bench|benches|benchmarks?|benchmarking|(load|stress|perf|performance) ?(tests?|testing)|test (stress|perf|performance)|k6|locust|locustfile)( |$)/;
+const MEASURE_DIR = /(^| )(perf|performance|profiling|stress)( |$)/;
+// A benchmark measures speed or capacity, never how many people use or adopted something.
+const AUDIENCE = "(?:engineers|people|members|contributors|employees|teammates|students|developers|users?|customers?|visitors|installs?|downloads?|stars?)\\b";
+// "increased monthly active users by", "grew the user base to": the audience is what grew, so no preposition may sit
+// before the noun ("increased throughput for users by" is about throughput) and nothing but "base" or "count" after it.
+const GROWTH = `\\b(?:grew|grow\\w*|increas\\w*|boost\\w*|rais\\w*|doubl\\w*|tripl\\w*)\\s+(?:the\\s+)?(?:number\\s+of\\s+)?(?:(?!(?:for|of|to|from|in|on|with|per|by)\\b)[\\w-]+\\s+){0,3}?${AUDIENCE}(?:\\s+(?:base|count|numbers))?(?:\\s+(?:by|to))?`;
+const NUMBER_WORD = "(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|thousand|million|dozen)";
+
+/** Is the figure a count of people or adoption: "400 users", "3x more users", "increased active users by 40%". */
+function countsAudience(figure: string, bullet: string): boolean {
+  const escape = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const num = /\d[\d,.]*/.exec(figure)?.[0];
+  const own = new RegExp(`^(?:~?\\d[\\d,.]*\\s?(?:k|m|b|x|%)?\\+?|${NUMBER_WORD})\\s*${AUDIENCE}`, "i");
+  const followed = new RegExp(`${escape(figure)}\\s+(?:(?:of|more|new|active|daily|monthly|concurrent|paying|registered)\\s+)*${AUDIENCE}`, "i");
+  return own.test(figure) || followed.test(bullet) || (num !== undefined && new RegExp(`${GROWTH}\\s+~?${escape(num)}(?!\\d)`, "i").test(bullet));
+}
+
+function measurementPath(f: NonNullable<RepoReport["facts"]>): string | undefined {
+  const paths = [...f.root.map((e) => ({ path: e.path, dir: e.type === "dir" })), ...[...f.tests.paths, ...f.ci.workflows].map((path) => ({ path, dir: false }))];
+  return paths.find(({ path, dir }) => {
+    const parts = path.split("/");
+    return parts.some((part, i) => {
+      const isDir = dir || i < parts.length - 1;
+      // "load_test.go", "load.test.ts", "test_load.py", "LoadTest.java" are unit tests of "load", not load tests;
+      // "perf_test.go" or "test_bench.py" keep their word, which says what they are
+      const stem = isDir ? part : part.replace(/\.[^.]+$/, "");
+      const name = !isDir && /^(test_load\.py|load_(test|spec)\.(go|rs|rb|py)|load\.(test|spec)\.[a-z]+|LoadTest\.java)$/.test(part) ? "load" : stem;
+      const words = tokens(name).join(" ");
+      return MEASURE_NAME.test(words) || (isDir && MEASURE_DIR.test(words));
+    });
+  })?.path;
+}
+
 interface RepoView {
   rep: RepoReport;
   haystack: Set<string>;
@@ -354,10 +390,11 @@ async function evaluateOnRepo(gh: GitHubClient, bullet: ReturnType<typeof parseB
       case "metric": {
         content++;
         const num = /\d[\d,.]*\s?(?:k|m|b|x|%)?/i.exec(p.text)?.[0]?.replace(/\s+/g, "").toLowerCase() ?? "";
-        const benchPath = [...view.pathHits.keys()].find((t) => /^(bench|benchmark|benchmarks|load|loadtest|perf|performance|stress|k6|locust|profil)/.test(t));
+        const benchPath = measurementPath(f);
+        const audience = countsAudience(p.text, bullet.text);
         const msg = num ? view.commitsBy.find((c) => [...c.tokens].some((t) => t === num.replace(/[,.]$/, ""))) : undefined;
-        if (benchPath) matched.push({ part: p.text, kind: "metric", evidence: [ev("tests", benchPath, view.pathHits.get(benchPath)!)], note: "a benchmark or load-test path exists; the number itself is not checked against it" });
-        else if (/\b(engineers|people|members|contributors|employees|teammates|students|developers|users|customers)\b/i.test(p.text)) unverifiable.push({ part: p.text, kind: p.kind, reason: `a headcount or audience size cannot be read from commit records (${f.full_name})` });
+        if (audience) unverifiable.push({ part: p.text, kind: p.kind, reason: `a headcount or audience size cannot be read from commit records (${f.full_name})${benchPath ? `; ${benchPath} is measurement material for speed or load and does not count people or adoption` : ""}` });
+        else if (benchPath) matched.push({ part: p.text, kind: "metric", evidence: [ev("tests", benchPath, `${f.html_url}/blob/${f.default_branch}/${benchPath}`)], note: "a benchmark or load-test path exists; the number itself is not checked against it" });
         else if (msg) unverifiable.push({ part: p.text, kind: p.kind, reason: `a commit message by the owner repeats the figure (${msg.sha.slice(0, 7)}), but a commit message is the owner's own text and not a measurement, and no benchmark or load test exists in ${f.full_name}` });
         else unverifiable.push({ part: p.text, kind: p.kind, reason: `a figure with a unit, but no benchmark, load test or recorded measurement exists in the repository evidence (${f.full_name})` });
         break;
@@ -415,7 +452,7 @@ async function evaluateOnRepo(gh: GitHubClient, bullet: ReturnType<typeof parseB
       const m = matched.find((x) => x.kind === "metric");
       if (m) matched.push({ part: lead.text, kind: "outcome", evidence: m.evidence, note: "an outcome is only as backed as its figure: a measurement path exists, the result itself is not checked" });
       else {
-        unverifiable.push({ part: lead.text, kind: "outcome", reason: hasFigure ? `"${lead.text}" claims an outcome with a figure; commit records show what was changed, not what it achieved, and no benchmark or recorded measurement exists in ${f.full_name}` : `"${lead.text}" claims an outcome, but no commit of the owner mentions what it was about; commit records show what was changed, not what it achieved` });
+        unverifiable.push({ part: lead.text, kind: "outcome", reason: hasFigure ? `"${lead.text}" claims an outcome with a figure; commit records show what was changed, not what it achieved, and ${measurementPath(f) ? "no measurement material for that figure" : "no benchmark or recorded measurement"} exists in ${f.full_name}` : `"${lead.text}" claims an outcome, but no commit of the owner mentions what it was about; commit records show what was changed, not what it achieved` });
         leadFailed = true;
       }
     }
